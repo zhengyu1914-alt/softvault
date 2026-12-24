@@ -1,0 +1,10 @@
+.env
+data/
+installers/
+dist/
+image/
+__pycache__/
+*.pyc
+*.tar.gz
+*.sha256
+.DS_Store

@@ -1,0 +1,2575 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoftVault · 软件分发平台</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0d9488">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SoftVault">
+<script>/* 主题初始化：渲染前定好，避免闪烁；sv-theme: light/dark/system */
+try{var _t=localStorage.getItem("sv-theme");if(_t==="light"||_t==="dark"||_t==="system")document.documentElement.dataset.theme=_t;}catch(e){}</script>
+<style>
+  :root{
+    --bg:#f3f5f9; --surface:#ffffff; --surface-2:#f8fafc;
+    --text:#0f172a; --text-2:#475569; --muted:#94a3b8;
+    --line:#e2e8f0; --line-2:#cbd5e1;
+    --accent:#0d9488; --accent-hover:#0f766e; --accent-soft:#f0fdfa;
+    --green:#15803d; --green-soft:#f0fdf4;
+    --amber:#b45309; --amber-soft:#fffbeb;
+    --red:#dc2626; --red-soft:#fef2f2;
+    --radius:12px; --radius-sm:8px;
+    --shadow:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.06);
+    --shadow-lg:0 12px 32px rgba(15,23,42,.14),0 2px 8px rgba(15,23,42,.08);
+  }
+  :root[data-theme="dark"]{--bg:#0b1120;--surface:#111827;--surface-2:#1e293b;--text:#f1f5f9;
+      --text-2:#cbd5e1;--muted:#64748b;--line:#1e293b;--line-2:#334155;
+      --accent:#14b8a6;--accent-hover:#0d9488;--accent-soft:#042f2e;
+      --green:#4ade80;--green-soft:#052e16;--amber:#fbbf24;--amber-soft:#451a03;
+      --red:#f87171;--red-soft:#450a0a;
+      --shadow:0 1px 2px rgba(0,0,0,.4);--shadow-lg:0 12px 32px rgba(0,0,0,.5)}
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]):not([data-theme="dark"]){--bg:#0b1120;--surface:#111827;--surface-2:#1e293b;--text:#f1f5f9;
+      --text-2:#cbd5e1;--muted:#64748b;--line:#1e293b;--line-2:#334155;
+      --accent:#14b8a6;--accent-hover:#0d9488;--accent-soft:#042f2e;
+      --green:#4ade80;--green-soft:#052e16;--amber:#fbbf24;--amber-soft:#451a03;
+      --red:#f87171;--red-soft:#450a0a;
+      --shadow:0 1px 2px rgba(0,0,0,.4);--shadow-lg:0 12px 32px rgba(0,0,0,.5)}
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-size:14px;line-height:1.55;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",
+      "Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased}
+  button{font:inherit;cursor:pointer}
+  input,select{font:inherit}
+  a{color:var(--accent);text-decoration:none}
+  .hidden{display:none!important}
+  svg.ic{width:16px;height:16px;flex:none;vertical-align:-3px}
+
+  /* ---------- 启动占位（判定登录态前不渲染任何界面） ---------- */
+  #boot{position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;
+    align-items:center;justify-content:center;background:var(--bg);z-index:50}
+  .spinner{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);
+    border-top-color:var(--accent);animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ---------- 品牌标记 ---------- */
+  .logo{width:38px;height:38px;border-radius:10px;flex:none;overflow:hidden;
+    box-shadow:0 4px 12px rgba(13,148,136,.35)}
+  .logo img{width:100%;height:100%;display:block}
+  .logo.lg{width:64px;height:64px;border-radius:16px}
+
+  /* ---------- 登录页（独立全屏） ---------- */
+  #loginView{position:fixed;inset:0;z-index:40;overflow:auto;
+    display:flex;align-items:center;justify-content:center;padding:24px 16px;
+    background:
+      radial-gradient(720px 420px at 85% -10%,rgba(45,212,191,.30),transparent 60%),
+      radial-gradient(820px 520px at -10% 110%,rgba(20,184,166,.32),transparent 60%),
+      linear-gradient(150deg,#042f2e 0%,#0f766e 55%,#115e59 100%)}
+  #loginView::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);
+    background-size:44px 44px;
+    mask-image:radial-gradient(ellipse 90% 80% at 50% 45%,#000 30%,transparent 100%)}
+  .login-card{position:relative;width:100%;max-width:400px;background:var(--surface);
+    border-radius:20px;box-shadow:var(--shadow-lg);padding:40px 36px 30px}
+  .login-brand{display:flex;flex-direction:column;align-items:center;text-align:center;
+    margin-bottom:28px}
+  .login-brand .logo{margin-bottom:16px}
+  .login-brand h1{margin:0;font-size:27px;font-weight:700;letter-spacing:.4px}
+  .login-brand .subtitle{margin-top:5px;color:var(--text-2);font-size:14px;
+    letter-spacing:3px}
+  .field{margin-bottom:16px}
+  .field label{display:block;font-size:13px;font-weight:600;color:var(--text-2);
+    margin-bottom:7px}
+  .input-wrap{position:relative}
+  .input-wrap .ic{position:absolute;left:13px;top:50%;transform:translateY(-50%);
+    color:var(--muted);width:18px;height:18px}
+  .input-wrap input{width:100%;padding:12px 42px 12px 40px;border:1px solid var(--line-2);
+    border-radius:10px;background:var(--surface);color:var(--text);font-size:15px;
+    outline:none;transition:border-color .15s,box-shadow .15s}
+  .input-wrap input:focus{border-color:var(--accent);
+    box-shadow:0 0 0 3px var(--accent-soft)}
+  .eye-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);
+    border:none;background:none;color:var(--muted);padding:7px;border-radius:8px;
+    display:flex}
+  .eye-btn:hover{color:var(--text-2);background:var(--surface-2)}
+  .login-error{display:none;background:var(--red-soft);color:var(--red);
+    border:1px solid currentColor;border-radius:10px;padding:10px 14px;
+    font-size:13px;margin-bottom:16px}
+  .login-error.show{display:block}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    border:1px solid var(--line-2);background:var(--surface);color:var(--text);
+    padding:8px 16px;border-radius:var(--radius-sm);font-size:14px;font-weight:500;
+    transition:background .15s,border-color .15s,color .15s;white-space:nowrap}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{background:var(--accent-hover);color:#fff}
+  .btn.danger{color:var(--red)}
+  .btn.danger:hover{border-color:var(--red);color:var(--red);background:var(--red-soft)}
+  .btn.sm{padding:6px 12px;font-size:13px}
+  .btn:disabled{opacity:.6;cursor:not-allowed}
+  .btn-login{width:100%;padding:13px;font-size:16px;font-weight:600;border-radius:10px;
+    margin-top:4px}
+  .btn .spinner{width:17px;height:17px;border-width:2px;border-color:rgba(255,255,255,.35);
+    border-top-color:#fff}
+  .login-foot{margin-top:24px;padding-top:18px;border-top:1px solid var(--line);
+    text-align:center;color:var(--muted);font-size:12px}
+
+  /* ---------- 主界面顶栏 ---------- */
+  header.topbar{position:sticky;top:0;z-index:20;background:var(--surface);
+    border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
+  .topbar-inner{max-width:1760px;margin:0 auto;padding:0 24px;height:64px;
+    display:flex;align-items:center;gap:16px}
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .brand .names{line-height:1.25;min-width:0}
+  .brand .site{font-size:18px;font-weight:700;letter-spacing:.3px;white-space:nowrap}
+  .brand .sub{font-size:12px;color:var(--muted);letter-spacing:2px;white-space:nowrap}
+  .stats{color:var(--text-2);font-size:13px;white-space:nowrap;
+    border-left:1px solid var(--line);padding-left:16px}
+  .spacer{flex:1}
+  .search-wrap{position:relative}
+  .search-wrap .ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);
+    color:var(--muted);width:17px;height:17px}
+  .search-wrap input{width:280px;max-width:38vw;padding:9px 14px 9px 37px;
+    border:1px solid var(--line-2);border-radius:999px;background:var(--surface-2);
+    color:var(--text);outline:none;transition:border-color .15s,box-shadow .15s,
+    background .15s}
+  .search-wrap input:focus{border-color:var(--accent);background:var(--surface);
+    box-shadow:0 0 0 3px var(--accent-soft)}
+  .user-menu{position:relative}
+  .user-btn{display:flex;align-items:center;gap:10px;border:1px solid transparent;
+    background:none;border-radius:999px;padding:5px 12px 5px 5px;color:var(--text)}
+  .user-btn:hover{background:var(--surface-2);border-color:var(--line)}
+  .avatar{width:34px;height:34px;border-radius:50%;flex:none;display:flex;
+    align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;
+    background:linear-gradient(135deg,#0d9488,#14b8a6)}
+  .user-btn .who{text-align:left;line-height:1.25}
+  .user-btn .who .nm{font-weight:600;font-size:14px;display:flex;gap:6px;align-items:center}
+  .user-btn .who .ip{font-size:11px;color:var(--muted)}
+  .role-badge{font-size:11px;font-weight:600;color:var(--accent);
+    background:var(--accent-soft);border-radius:999px;padding:1px 8px}
+  .dropdown{position:absolute;right:0;top:calc(100% + 8px);width:250px;
+    background:var(--surface);border:1px solid var(--line);border-radius:14px;
+    box-shadow:var(--shadow-lg);padding:8px;z-index:30}
+  .dropdown .dd-head{padding:10px 12px;border-bottom:1px solid var(--line);
+    margin-bottom:6px}
+  .dropdown .dd-head .nm{font-weight:700;font-size:15px}
+  .dropdown .dd-head .meta{color:var(--muted);font-size:12px;margin-top:2px}
+  .dropdown button.item{display:flex;align-items:center;gap:10px;width:100%;
+    border:none;background:none;text-align:left;padding:10px 12px;border-radius:9px;
+    color:var(--text);font-size:14px}
+  .dropdown button.item:hover{background:var(--surface-2)}
+  .dropdown button.item.danger{color:var(--red)}
+  .dropdown button.item.danger:hover{background:var(--red-soft)}
+
+  /* ---------- 平台筛选 ---------- */
+  .toolbar{max-width:1760px;margin:0 auto;padding:20px 24px 4px;
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .tab{display:inline-flex;align-items:center;gap:8px;padding:8px 18px;
+    border:1px solid var(--line-2);border-radius:999px;background:var(--surface);
+    color:var(--text-2);font-weight:500;transition:all .15s}
+  .tab svg{width:17px;height:17px}
+  .tab:hover{border-color:var(--accent);color:var(--accent)}
+  .tab.on{background:var(--accent);border-color:var(--accent);color:#fff;
+    box-shadow:0 4px 12px rgba(13,148,136,.3)}
+  .tab.on svg{color:#fff!important}
+  .plat-macos{color:#111827}.plat-other{color:#64748b}
+  :root[data-theme="dark"] .plat-macos{color:#f8fafc}
+  :root[data-theme="dark"] .plat-other{color:#94a3b8}
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]):not([data-theme="dark"]) .plat-macos{color:#f8fafc}
+    :root:not([data-theme="light"]):not([data-theme="dark"]) .plat-other{color:#94a3b8}}
+  .tab.on svg{filter:brightness(0) invert(1)}
+  /* 主题切换分段控件 */
+  .theme-row{display:flex;align-items:center;gap:8px;padding:9px 12px}
+  .theme-row .lbl{font-size:13px;color:var(--text-2);flex:none}
+  .seg{display:flex;background:var(--surface-2);border:1px solid var(--line);
+    border-radius:999px;padding:2px;gap:2px}
+  .seg button{border:0;background:transparent;color:var(--text-2);
+    border-radius:999px;padding:3px 10px;font-size:12.5px}
+  .seg button.on{background:var(--accent);color:#fff;font-weight:600}
+  .login-theme{position:absolute;top:18px;right:18px;z-index:2}
+  .login-theme .seg{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35)}
+  .login-theme .seg button{color:#e0fdfa}
+  .login-theme .seg button.on{background:#fff;color:#0f766e}
+
+  /* ---------- 扫描状态条 ---------- */
+  .scan-banner{max-width:1760px;margin:14px auto 0;padding:0 24px}
+  .scan-box{background:var(--accent-soft);border:1px solid var(--line);
+    border-radius:var(--radius);padding:12px 16px;font-size:13px;color:var(--text-2)}
+  .scan-box.warn{background:var(--amber-soft);color:var(--amber)}
+  .scan-box .bar{height:6px;border-radius:999px;background:var(--line);
+    margin-top:9px;overflow:hidden}
+  .scan-box .bar>i{display:block;height:100%;background:var(--accent);
+    border-radius:999px;transition:width .4s}
+  .scan-box .bar.indet>i{width:35%;animation:indet 1.4s ease-in-out infinite}
+  @keyframes indet{0%{margin-left:0}50%{margin-left:65%}100%{margin-left:0}}
+
+  /* ---------- 软件卡片网格 ---------- */
+  main.grid{max-width:1760px;margin:0 auto;padding:18px 24px 48px;
+    display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));
+    align-items:start}
+  .card{background:var(--surface);border:1px solid var(--line);
+    border-radius:16px;box-shadow:var(--shadow);overflow:hidden;
+    transition:box-shadow .2s,border-color .2s}
+  .card:hover{border-color:var(--line-2);
+    box-shadow:0 8px 24px rgba(15,23,42,.09),0 2px 6px rgba(15,23,42,.05)}
+  .card-head{display:flex;gap:14px;align-items:center;padding:18px 18px 14px}
+  .app-icon{width:52px;height:52px;border-radius:13px;flex:none;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--surface-2);border:1px solid var(--line)}
+  .app-icon img{width:100%;height:100%;object-fit:contain}
+  .app-icon .initial{font-size:23px;font-weight:700;color:#fff;width:100%;height:100%;
+    display:flex;align-items:center;justify-content:center}
+  .card-head .titles{min-width:0;flex:1}
+  .app-name{font-size:17px;font-weight:700;word-break:break-all;line-height:1.3}
+  .app-meta{color:var(--muted);font-size:12.5px;margin-top:3px;
+    display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .app-meta .cat{display:inline-flex;align-items:center;gap:4px}
+  .card-side{text-align:right;flex:none}
+  .count-chip{display:inline-block;background:var(--surface-2);
+    border:1px solid var(--line);color:var(--text-2);border-radius:999px;
+    padding:2px 11px;font-size:12px;font-weight:600}
+  .plat-icons{display:flex;gap:5px;justify-content:flex-end;margin-top:7px}
+  .plat-icons svg{width:17px;height:17px}
+
+  .file{border-top:1px solid var(--line);padding:13px 18px}
+  .file:hover{background:var(--surface-2)}
+  .file-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .ver{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+  .badge{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;
+    border-radius:999px;font-size:12px;font-weight:500;background:var(--surface-2);
+    border:1px solid var(--line);color:var(--text-2)}
+  .badge svg{width:13px;height:13px}
+  .badge.latest{background:var(--green-soft);border-color:transparent;
+    color:var(--green);font-weight:700}
+  .badge.chan{background:var(--amber-soft);border-color:transparent;color:var(--amber)}
+  .file-meta{margin-left:auto;color:var(--muted);font-size:12.5px;white-space:nowrap;
+    font-variant-numeric:tabular-nums}
+  .file-path{color:var(--muted);font-size:12px;margin:6px 0 10px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .file-actions{display:flex;gap:9px;flex-wrap:wrap}
+  details.history{border-top:1px solid var(--line)}
+  details.history>summary{cursor:pointer;color:var(--text-2);font-size:13px;
+    font-weight:500;padding:12px 18px;list-style:none;display:flex;
+    align-items:center;gap:7px}
+  details.history>summary::-webkit-details-marker{display:none}
+  details.history>summary .chev{transition:transform .2s;color:var(--muted)}
+  details.history[open]>summary .chev{transform:rotate(90deg)}
+  details.history>summary:hover{color:var(--accent)}
+  details.history .file:first-of-type{border-top:1px dashed var(--line)}
+
+  .empty{grid-column:1/-1;text-align:center;color:var(--muted);
+    padding:80px 20px;background:var(--surface);border:1px dashed var(--line-2);
+    border-radius:16px}
+  .empty .big{font-size:16px;font-weight:600;color:var(--text-2);margin-bottom:8px}
+  .skeleton{height:210px;border-radius:16px;border:1px solid var(--line);
+    background:linear-gradient(100deg,var(--surface) 40%,var(--surface-2) 50%,
+      var(--surface) 60%);background-size:200% 100%;animation:shimmer 1.3s infinite}
+  @keyframes shimmer{to{background-position:-200% 0}}
+  footer.page-foot{max-width:1760px;margin:0 auto;padding:0 24px 30px;
+    color:var(--muted);font-size:12px;display:flex;gap:14px;flex-wrap:wrap}
+
+  /* ---------- 管理后台 ---------- */
+  #adminView{position:fixed;inset:0;background:var(--bg);z-index:25;overflow:auto}
+  .admin-wrap{max-width:1280px;margin:0 auto;padding:26px 24px 60px}
+  .admin-head{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+  .admin-head h2{margin:0;font-size:22px;font-weight:700}
+  .atabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px;
+    background:var(--surface);border:1px solid var(--line);border-radius:12px;
+    padding:6px;box-shadow:var(--shadow)}
+  .atab{border:none;background:none;padding:9px 20px;border-radius:8px;
+    color:var(--text-2);font-weight:500}
+  .atab:hover{color:var(--accent)}
+  .atab.on{background:var(--accent);color:#fff}
+  .acard{background:var(--surface);border:1px solid var(--line);
+    border-radius:16px;box-shadow:var(--shadow);padding:22px;margin-bottom:18px}
+  .acard h3{margin:0 0 16px;font-size:16px;font-weight:700}
+  .acard h4{margin:20px 0 10px;font-size:14px;font-weight:700}
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th{ text-align:left;color:var(--muted);font-weight:600;font-size:12.5px;
+    padding:9px 10px;border-bottom:2px solid var(--line);white-space:nowrap}
+  td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tbody tr:hover td{background:var(--surface-2)}
+  .kv th{width:130px;color:var(--text-2);font-size:13.5px;border-bottom:1px solid var(--line)}
+  .form-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .form-row input[type=text],.form-row input[type=password],.form-row select,
+  .acard>input[type=text]{padding:9px 13px;border:1px solid var(--line-2);
+    border-radius:var(--radius-sm);background:var(--surface);color:var(--text);
+    outline:none}
+  .form-row input:focus,.form-row select:focus,.acard>input[type=text]:focus{
+    border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .checklist{max-height:320px;overflow:auto;border:1px solid var(--line);
+    border-radius:var(--radius);padding:8px;background:var(--surface-2)}
+  .checklist label{display:flex;gap:9px;align-items:center;padding:7px 10px;
+    border-radius:8px;cursor:pointer;font-size:14px}
+  .checklist label:hover{background:var(--surface)}
+  .checklist input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent)}
+  .small{font-size:12px;color:var(--muted)}
+  .danger-txt{color:var(--red)}
+  .ok-txt{color:var(--green);font-weight:600}
+  .status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;
+    background:var(--green);margin-right:6px}
+  .status-dot.off{background:var(--red)}
+  .row-actions{display:flex;gap:7px;flex-wrap:wrap}
+
+  .prog-bar{height:10px;border-radius:6px;background:var(--surface-2);overflow:hidden;margin:8px 0}
+  .prog-bar i{display:block;height:100%;background:var(--accent,#0d9488);border-radius:6px;transition:width .4s}
+  .prog-bar{height:10px;border-radius:6px;background:var(--surface-2);overflow:hidden;margin:8px 0}
+  .prog-bar i{display:block;height:100%;background:var(--accent,#0d9488);border-radius:6px;transition:width .4s}
+  /* ---------- 弹窗与提示 ---------- */
+  /* 1.6.3 bug9：所有弹窗统一最上层，遮罩全屏盖含详情抽屉 */
+  .modal{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:80;
+    display:flex;align-items:center;justify-content:center;padding:18px}
+  .modal .box{background:var(--surface);border-radius:18px;box-shadow:var(--shadow-lg);
+    padding:28px;width:100%;max-width:380px;position:relative;min-width:0;
+    max-height:92vh;overflow-y:auto;overflow-x:hidden;overflow-wrap:anywhere}
+  .modal h3{margin:0 0 18px;font-size:18px;font-weight:700;padding-right:38px;
+    overflow-wrap:anywhere}
+  /* 1.6.4 bug14：弹窗统一右上角关闭按钮 */
+  .modal-close{position:absolute;top:14px;right:14px;width:34px;height:34px;
+    border:none;border-radius:50%;background:var(--surface-2);color:var(--muted);
+    font-size:20px;line-height:1;display:flex;align-items:center;
+    justify-content:center;cursor:pointer;z-index:2}
+  .modal-close:hover{color:var(--text);background:var(--line)}
+  #confirmModal{z-index:85}
+  #toast{position:fixed;bottom:28px;left:50%;transform:translate(-50%,16px);
+    background:#0f172a;color:#fff;padding:12px 22px;border-radius:12px;
+    box-shadow:var(--shadow-lg);opacity:0;pointer-events:none;font-size:14px;
+    transition:opacity .25s,transform .25s;z-index:90;max-width:90vw;text-align:center}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (max-width:820px){
+    .topbar-inner{padding:0 14px;gap:10px;height:auto;min-height:60px;
+      padding-top:10px;padding-bottom:10px;flex-wrap:wrap}
+    .stats{display:none}
+    .search-wrap{order:3;width:100%}
+    .search-wrap input{width:100%;max-width:none}
+    .user-btn .who{display:none}
+    .brand .sub{display:none}
+    .toolbar{padding:16px 14px 2px}
+    .scan-banner{padding:0 14px}
+    main.grid{grid-template-columns:1fr;padding:14px 14px 40px}
+    .file-meta{margin-left:0;width:100%}
+    .login-card{padding:32px 24px 26px}
+    .admin-wrap{padding:18px 14px 48px}
+  }
+
+  /* ---------- 1.3.0：类别筛选 / 紧凑卡片 / 用户管理 / 抽屉 / 手机适配 ---------- */
+  .toolbar{flex-direction:column;align-items:stretch;gap:10px}
+  .tab-row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+  .tab-row .row-lbl{font-size:12.5px;color:var(--muted);font-weight:600;flex:none}
+  .cat-tab{padding:6px 14px;font-size:13px}
+  .cat-tab .cnt{font-size:11px;opacity:.75;font-variant-numeric:tabular-nums}
+  /* 瀑布流列布局：同行不等高不再留大片空白 */
+  main.grid{display:flex;align-items:flex-start;gap:16px}
+  .grid-col{flex:1;min-width:0;display:flex;flex-direction:column;gap:16px}
+  .card-head{padding:15px 16px 11px;gap:12px}
+  .app-icon{width:46px;height:46px;border-radius:11px}
+  .app-name{font-size:16px}
+  .file{padding:10px 16px 12px}
+  .file-path{margin:4px 0 8px}
+  details.history>summary{padding:10px 16px}
+  .cat-chip{display:inline-flex;align-items:center;gap:4px;padding:1px 9px;
+    border-radius:999px;background:var(--accent-soft);color:var(--accent);
+    font-size:12px;font-weight:600}
+  .cat-select{font-size:12px;padding:2px 6px;border:1px solid var(--line-2);
+    border-radius:999px;background:var(--surface);color:var(--text-2);max-width:118px}
+  .stat-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:14px;margin-bottom:18px}
+  .stat-card{background:var(--surface);border:1px solid var(--line);
+    border-radius:14px;box-shadow:var(--shadow);padding:16px 18px}
+  .stat-card .num{font-size:26px;font-weight:800;line-height:1.15}
+  .stat-card .lbl{color:var(--muted);font-size:12.5px;margin-top:3px}
+  .u-cell{display:flex;align-items:center;gap:11px;min-width:150px}
+  .u-avatar{width:36px;height:36px;border-radius:50%;flex:none;display:flex;
+    align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px}
+  .u-name{font-weight:700}
+  .u-remark{color:var(--muted);font-size:12px}
+  .badge.role-admin{background:var(--accent-soft);color:var(--accent);
+    border-color:transparent;font-weight:700}
+  .badge.role-user{background:var(--surface-2);color:var(--text-2)}
+  .policy-tag{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:999px;
+    background:var(--amber-soft);color:var(--amber);font-weight:600;margin-right:4px}
+  .pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;
+    margin-top:14px;flex-wrap:wrap}
+  .modal .box.wide{max-width:min(640px,calc(100vw - 36px));max-height:92vh;overflow-y:auto;overflow-x:hidden}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+  .form-grid .full{grid-column:1/-1}
+  .field textarea,.field select{width:100%;padding:10px 12px;border:1px solid var(--line-2);
+    border-radius:10px;background:var(--surface);color:var(--text);outline:none;
+    font:inherit;resize:vertical}
+  .field input[type=text],.field input[type=password]{width:100%;padding:10px 12px;
+    border:1px solid var(--line-2);border-radius:10px;background:var(--surface);
+    color:var(--text);outline:none;font:inherit}
+  .field input:focus,.field textarea:focus,.field select:focus{border-color:var(--accent);
+    box-shadow:0 0 0 3px var(--accent-soft)}
+  .field .hint{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.5}
+  .field .warn-hint{font-size:12px;color:var(--amber);background:var(--amber-soft);
+    border-radius:8px;padding:8px 11px;margin-top:6px;line-height:1.55}
+  .form-error{display:none;background:var(--red-soft);color:var(--red);
+    border:1px solid currentColor;border-radius:10px;padding:10px 14px;
+    font-size:13px;margin-bottom:14px}
+  .form-error.show{display:block}
+  .weekday-row{display:flex;gap:7px;flex-wrap:wrap}
+  .weekday-row label{display:inline-flex;align-items:center;gap:5px;padding:7px 11px;
+    border:1px solid var(--line-2);border-radius:999px;cursor:pointer;font-size:13px}
+  .weekday-row input{accent-color:var(--accent);width:15px;height:15px}
+  .switch-row{display:flex;align-items:center;gap:9px;font-size:13.5px;cursor:pointer}
+  .switch-row input{width:17px;height:17px;accent-color:var(--accent)}
+  .drawer-mask{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:36}
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100vw);z-index:37;
+    background:var(--surface);box-shadow:var(--shadow-lg);overflow:auto;padding:24px}
+  .drawer h3{margin:0;font-size:19px}
+  .drawer h4{margin:22px 0 10px;font-size:14.5px}
+  .drawer .close-x{position:absolute;top:16px;right:16px;border:none;background:none;
+    font-size:22px;color:var(--muted);padding:6px 10px}
+  .kv-list{display:grid;grid-template-columns:110px 1fr;gap:7px 14px;font-size:13.5px}
+  .kv-list dt{color:var(--muted)} .kv-list dd{margin:0;word-break:break-all}
+  .mini-table{font-size:12.5px}
+  .mini-table td,.mini-table th{padding:7px 8px}
+  @media (max-width:820px){
+    .toolbar{padding:14px 12px 2px}
+    .tab-row{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;
+      -webkit-overflow-scrolling:touch;scrollbar-width:none}
+    .tab-row::-webkit-scrollbar{display:none}
+    .tab{flex:none;min-height:40px}
+    main.grid{padding:12px 12px 40px;gap:12px}
+    .btn{min-height:40px}
+    .btn.sm{min-height:36px;padding:7px 13px}
+    .atabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+    .atabs::-webkit-scrollbar{display:none}
+    .atab{flex:none;min-height:42px}
+    .acard{padding:16px 14px}
+    .modal{padding:0;align-items:stretch}
+    .modal .box,.modal .box.wide{max-width:none;max-height:none;height:100dvh;
+      border-radius:0;overflow:auto;padding:22px 18px}
+    .form-grid{grid-template-columns:1fr}
+    .drawer{width:100vw;padding:20px 16px}
+    .login-theme{top:12px;right:12px}
+    .login-card{padding:30px 20px 24px}
+    .dropdown{width:min(280px,92vw)}
+    .stat-cards{grid-template-columns:repeat(2,1fr)}
+    .kv-list{grid-template-columns:92px 1fr}
+    .file-actions .btn{flex:1}
+    .admin-head h2{font-size:19px}
+    .topbar-inner{padding-left:12px;padding-right:12px}
+    input,select,textarea{font-size:16px} /* 防 iOS 聚焦自动放大 */
+  }
+
+  /* ---------- 1.4.0 ---------- */
+  html,body{overflow-x:hidden;max-width:100vw}
+  .input-wrap .ic{left:14px;pointer-events:none;z-index:1}
+  .input-wrap input{padding-left:44px;padding-right:48px}
+  .eye-btn{right:8px;width:34px;height:34px;align-items:center;justify-content:center;z-index:1}
+  .card{max-width:560px;width:100%}
+  .grid-col{min-width:0}
+  .badge.update{background:var(--amber-soft);border-color:transparent;color:var(--amber);font-weight:700}
+  .badge.official-ok{background:var(--green-soft);border-color:transparent;color:var(--green)}
+  .app-name{cursor:pointer} .app-name:hover{color:var(--accent)}
+  .app-icon{cursor:pointer}
+  .detail-head{display:flex;gap:16px;align-items:flex-start}
+  .detail-head .app-icon{width:72px;height:72px;border-radius:16px}
+  .detail-desc{color:var(--text-2);line-height:1.7;white-space:pre-wrap;word-break:break-word}
+  .plat-section{margin-top:18px}
+  .plat-section.cur{border:1px solid var(--accent);border-radius:14px;padding:4px 10px 10px;background:var(--accent-soft)}
+  .plat-section h4{display:flex;align-items:center;gap:8px}
+  .plat-section h4 svg{width:18px;height:18px}
+  .admin-tools{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+  .cand{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;min-width:0;overflow:hidden}
+  .cand img{width:44px;height:44px;flex:none;border-radius:10px;object-fit:contain;background:var(--surface-2)}
+  .cand-main{flex:1;min-width:0}
+  .cand-main strong{overflow-wrap:anywhere}
+  .cand-desc{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;
+    overflow:hidden;overflow-wrap:anywhere;word-break:break-word;margin-top:4px}
+  .cand-meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    max-width:100%;margin-top:4px}
+  .cand .btn{flex:none}
+  @media (max-width:820px){
+    main.grid{display:block;width:100%;max-width:100vw}
+    .grid-col{width:100%;max-width:100%}
+    .card{width:100%;max-width:100%}
+    .toolbar,.topbar-inner,.scan-banner,footer.page-foot{width:100%;max-width:100vw}
+    .tab-row{max-width:100%}
+    .search-wrap{flex:1 1 100%}
+    .drawer{width:100vw;max-width:100vw}
+  }
+  /* ---------- 1.4.1 修复 ---------- */
+  /* bug1：列宽封顶 560px，卡少时从左紧凑排列不留空列；多卡时 flex 收缩填满 */
+  main.grid{justify-content:flex-start}
+  .grid-col{flex:1 1 0;max-width:560px}
+  /* bug2：登录输入框图标与文字彻底分离（眼睛图标不再套 .ic 定位） */
+  .input-wrap>svg.ic{left:15px;width:18px;height:18px}
+  .input-wrap input#username,.input-wrap input#pwd{padding-left:46px}
+  .eye-btn svg{width:18px;height:18px;display:block}
+  .remember-row{display:flex;align-items:center;gap:8px;margin:2px 0 14px;
+    font-size:13.5px;color:var(--text-2);cursor:pointer;user-select:none}
+  .remember-row input{width:16px;height:16px;accent-color:var(--accent);margin:0}
+  @media (max-width:820px){
+    .grid-col{max-width:100%}
+    .input-wrap input#username,.input-wrap input#pwd{padding-left:46px}
+  }
+  /* ---------- 1.4.2 修复：卡片/详情头部图标错位 ---------- */
+  /* 头部固定 flex 顶对齐：图标左固定尺寸不收缩，标题+元信息在右，详情/计数右上 */
+  .card-head{align-items:flex-start}
+  .card-head .app-icon{flex:none;width:46px;height:46px}
+  .card-head .titles{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px}
+  .card-head .app-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    word-break:normal;line-height:1.35}
+  .card-head .app-meta{margin-top:0;flex-wrap:nowrap;overflow:hidden;min-height:22px}
+  .card-head .app-meta>*{flex:none}
+  .card-head .app-meta .meta-txt{flex:0 1 auto;min-width:0;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .card-side{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+  .card-side .side-row{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+  .card-side .plat-icons{margin-top:0;min-height:17px;align-items:center}
+  /* 详情抽屉头部同规则 */
+  .detail-head{align-items:flex-start}
+  .detail-head .app-icon{flex:none}
+  .detail-head .titles{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:5px;
+    padding-right:34px}
+  .detail-head h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+  .detail-head .app-meta{margin-top:0}
+  @media (max-width:820px){
+    .card-head{gap:10px;padding:14px 14px 10px}
+    .card-head .app-icon{width:42px;height:42px;border-radius:10px}
+    .card-side .count-chip{display:none}
+    .detail-head{gap:12px}
+    .detail-head .app-icon{width:56px;height:56px;border-radius:13px}
+  }
+  /* 1.5.0 回到顶部悬浮按钮 */
+  #backTop{position:fixed;right:22px;bottom:26px;z-index:60;width:46px;height:46px;
+    border-radius:50%;border:1px solid var(--line);background:var(--surface);
+    color:var(--accent);box-shadow:0 6px 20px rgba(0,0,0,.18);cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    opacity:0;pointer-events:none;transform:translateY(10px);
+    transition:opacity .2s,transform .2s}
+  #backTop.show{opacity:1;pointer-events:auto;transform:none}
+  #backTop:hover{background:var(--accent);color:#fff}
+  @media (max-width:640px){#backTop{right:14px;bottom:18px;width:42px;height:42px}}
+  /* ---------- 1.6.1 bug5/bug6：卡片头部结构重构 ---------- */
+  /* 名称独占一行全宽（图标左+名称弹性+计数/详情右），类别/自动分类/
+     平台图标/版本源第二行；取消右侧固定列，消除空白与名称截断 */
+  .card-head{display:block;padding:16px 18px 12px}
+  .head-row{display:flex;align-items:center;gap:10px;min-width:0}
+  .head-main .app-icon{flex:none;width:46px;height:46px}
+  .head-main .app-name{flex:1 1 auto;min-width:0;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+  .head-main .count-chip{flex:none}
+  .head-main .btn{flex:none}
+  .card-head .head-meta{margin-top:9px;flex-wrap:wrap;row-gap:6px;
+    overflow:visible;min-height:0}
+  .card-head .head-meta .meta-txt{white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;max-width:46%}
+  .head-meta .app-meta{display:contents}
+  .app-meta .plat-icons{display:inline-flex;align-items:center;gap:5px;
+    min-height:0;margin-top:0}
+  .app-meta .plat-icons svg{width:15px;height:15px;display:block}
+  @media (max-width:820px){
+    .card-head{padding:14px 14px 10px}
+    .head-main{gap:9px}
+    .head-main .app-icon{width:42px;height:42px;border-radius:10px}
+    .head-main .count-chip{display:none}
+  }
+  /* 1.6.1：后台 SMB 容量条形图 */
+  .disk-bar{height:14px;border-radius:7px;background:var(--surface-2);
+    border:1px solid var(--line);overflow:hidden;margin:8px 0 6px;max-width:640px}
+  .disk-bar i{display:block;height:100%;background:var(--accent);
+    border-radius:7px 0 0 7px;transition:width .4s}
+  .disk-bar.warn i{background:#e8930c}
+  .disk-bar.danger i{background:#d64545}
+  .disk-legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--text-2)}
+  .disk-legend b{color:var(--text)}
+  /* 1.6.2：后台日志表列宽（时间一行、操作者收窄、详情弹性换行） */
+  table.log-table{table-layout:fixed;min-width:680px}
+  table.log-table .col-time{width:158px}
+  table.log-table .col-actor{width:118px}
+  table.log-table .col-ip{width:172px}
+  table.log-table .col-result{width:104px}
+  table.log-table td{vertical-align:top;overflow-wrap:anywhere}
+  table.log-table td.log-time{white-space:nowrap;
+    font-variant-numeric:tabular-nums}
+  @media (max-width:820px){table.log-table{min-width:620px}}
+  /* 1.6.2：删除二级确认弹窗文件清单 */
+  .del-list{max-height:220px;overflow:auto;border:1px solid var(--line);
+    border-radius:10px;padding:10px 14px;margin:10px 0;background:var(--surface-2)}
+  .del-list .small{word-break:break-all}
+  .cleanup-check{width:16px;height:16px;accent-color:var(--accent);
+    vertical-align:-2px;margin-right:6px}
+</style>
+</head>
+<body>
+
+<!-- 启动占位：登录态判定完成前不渲染登录页也不渲染主界面 -->
+<div id="boot"><div class="spinner"></div><div class="small">正在加载…</div></div>
+
+<!-- 独立全屏登录页：未登录时只显示这里，主界面数据不请求、不渲染 -->
+<section id="loginView" class="hidden">
+  <div class="login-theme"><div class="seg" data-theme-seg>
+    <button type="button" data-theme-val="light">浅色</button><button type="button" data-theme-val="dark">深色</button><button type="button" data-theme-val="system">跟随系统</button>
+  </div></div>
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="logo lg"><img src="/logo.svg" alt="SoftVault"></div>
+      <h1 id="loginSiteName">SoftVault</h1>
+      <div class="subtitle" id="loginSiteSubtitle">软件分发平台</div>
+    </div>
+    <div class="login-error" id="loginError" role="alert"></div>
+    <form id="loginForm" autocomplete="off">
+      <div class="field">
+        <label for="username">用户名</label>
+        <div class="input-wrap">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.4-3.4 4.2-5 7.5-5s6.1 1.6 7.5 5"/></svg>
+          <input type="text" id="username" placeholder="请输入用户名" autocomplete="off" autocapitalize="none">
+        </div>
+      </div>
+      <div class="field">
+        <label for="pwd">密码</label>
+        <div class="input-wrap">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.6" fill="currentColor" stroke="none"/></svg>
+          <input type="password" id="pwd" placeholder="请输入密码" autocomplete="current-password">
+          <button type="button" class="eye-btn" id="eyeBtn" title="显示/隐藏密码" aria-label="显示或隐藏密码">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+      <label class="remember-row"><input type="checkbox" id="rememberMe">记住账号并保持登录</label>
+      <button type="submit" class="btn primary btn-login" id="loginBtn">登 录</button>
+    </form>
+    <div class="login-foot" id="loginFoot"></div>
+  </div>
+</section>
+
+<!-- 主界面：登录成功后才显示 -->
+<div id="appView" class="hidden">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="logo"><img src="/logo.svg" alt="SoftVault"></div>
+        <div class="names">
+          <div class="site" id="brandName">SoftVault</div>
+          <div class="sub" id="brandSubtitle">软件分发平台</div>
+        </div>
+      </div>
+      <div class="stats" id="stats">加载中…</div>
+      <div class="spacer"></div>
+      <div class="search-wrap">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/></svg>
+        <input type="search" id="q" placeholder="搜索软件名 / 文件名 / 包名…">
+      </div>
+      <div class="user-menu">
+        <button class="user-btn" id="userBtn" aria-haspopup="true">
+          <span class="avatar" id="avatar">U</span>
+          <span class="who">
+            <span class="nm"><span id="whoName"></span><span class="role-badge hidden" id="whoRole">管理员</span></span>
+            <span class="ip" id="whoIp"></span>
+          </span>
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="dropdown hidden" id="userDropdown">
+          <div class="dd-head">
+            <div class="nm" id="ddName"></div>
+            <div class="meta" id="ddMeta"></div>
+          </div>
+          <button class="item hidden" id="adminBtn">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3 5 5.8v5.4c0 4.6 3 7.7 7 9.3 4-1.6 7-4.7 7-9.3V5.8Z"/><path d="m9 11.8 2.2 2.2L15.5 9.7"/></svg>
+            管理后台</button>
+          <div class="theme-row"><span class="lbl">主题</span><div class="seg" data-theme-seg>
+            <button type="button" data-theme-val="light">浅色</button><button type="button" data-theme-val="dark">深色</button><button type="button" data-theme-val="system">系统</button>
+          </div></div>
+          <button class="item" id="changePwdBtn">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="15.5" r="4.5"/><path d="m11.2 12.3 8.3-8.3M17 6.5l2.5 2.5M14 9.5l2 2"/></svg>
+            修改密码</button>
+          <button class="item danger" id="logoutBtn">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14 4h-7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7M10 12h11M17.5 8 21 12l-3.5 4"/></svg>
+            退出登录</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="toolbar" aria-label="筛选">
+    <div class="tab-row" id="tabs"></div>
+    <div class="tab-row" id="catTabs"></div>
+  </nav>
+  <div class="scan-banner hidden" id="scanBanner"></div>
+  <main class="grid" id="grid"></main>
+  <footer class="page-foot" id="pageFoot"></footer>
+</div>
+
+<!-- 管理后台 -->
+<div id="adminView" class="hidden">
+  <div class="admin-wrap">
+    <div class="admin-head">
+      <div class="logo"><img src="/logo.svg" alt="SoftVault"></div>
+      <h2>管理后台</h2>
+      <div class="spacer"></div>
+      <button class="btn" id="adminClose">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 12H5M10.5 6 4.5 12l6 6"/></svg>
+        返回软件列表</button>
+    </div>
+    <div class="atabs" id="atabs">
+      <button class="atab on" data-t="overview">软件信息</button>
+      <button class="atab" data-t="users">用户管理</button>
+      <button class="atab" data-t="visibility">可见性权限</button>
+      <button class="atab" data-t="usergroups">用户组</button>
+      <button class="atab" data-t="softwaregroups">软件组</button>
+      <button class="atab" data-t="versions">版本监测</button>
+      <button class="atab" data-t="cleanup">清理建议</button>
+      <button class="atab" data-t="shares">分享链接</button>
+      <button class="atab" data-t="settings">来源设置</button>
+      <button class="atab" data-t="logs">日志</button>
+    </div>
+    <div id="adminBody"></div>
+  </div>
+</div>
+
+<!-- 修改密码弹窗 -->
+<div class="modal hidden" id="pwdModal">
+  <div class="box">
+    <button type="button" class="modal-close" data-close-modal aria-label="关闭">×</button>
+    <h3>修改密码</h3>
+    <form id="pwdForm">
+      <div class="field">
+        <label for="oldPwd">原密码</label>
+        <div class="input-wrap">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
+          <input type="password" id="oldPwd" placeholder="请输入原密码" autocomplete="current-password">
+        </div>
+      </div>
+      <div class="field">
+        <label for="newPwd">新密码</label>
+        <div class="input-wrap">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="15.5" r="4.5"/><path d="m11.2 12.3 8.3-8.3M17 6.5l2.5 2.5"/></svg>
+          <input type="password" id="newPwd" placeholder="至少 8 位" autocomplete="new-password">
+        </div>
+      </div>
+      <div class="form-row" style="justify-content:flex-end;margin-top:6px">
+        <button type="button" class="btn" id="pwdCancel">取消</button>
+        <button type="submit" class="btn primary" id="pwdSave">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+
+<!-- 新建/编辑用户弹窗 -->
+<div class="modal hidden" id="userModal">
+  <div class="box wide">
+    <button type="button" class="modal-close" data-close-modal aria-label="关闭">×</button>
+    <h3 id="userModalTitle">新建用户</h3>
+    <div class="form-error" id="userFormError" role="alert"></div>
+    <form id="userForm">
+      <div class="form-grid">
+        <div class="field"><label for="ufUsername">用户名 *</label>
+          <input type="text" id="ufUsername" placeholder="如 AB" autocapitalize="none"></div>
+        <div class="field"><label for="ufPassword" id="ufPasswordLabel">初始密码 *</label>
+          <input type="password" id="ufPassword" placeholder="至少 8 位" autocomplete="new-password">
+          <div class="hint" id="ufPasswordHint"></div></div>
+        <div class="field"><label for="ufRole">角色</label>
+          <select id="ufRole"><option value="user">普通用户</option><option value="admin">管理员</option></select></div>
+        <div class="field"><label for="ufStatus">状态</label>
+          <select id="ufStatus"><option value="0">启用</option><option value="1">禁用</option></select></div>
+        <div class="field full"><label for="ufRemark">备注</label>
+          <input type="text" id="ufRemark" placeholder="可选，如部门/姓名"></div>
+        <div class="field full"><label for="ufIps">允许登录 IP / 网段</label>
+          <textarea id="ufIps" rows="2" placeholder="留空 = 不限。如 192.168.1.100, 192.168.1.0/24（逗号或换行分隔）"></textarea>
+          <div class="hint">服务端在登录时和每次请求时校验，不在白名单内会被拒绝并记日志。</div></div>
+        <div class="field full"><label>所属用户组</label><div class="weekday-row" id="ufGroups"></div></div>
+        <div class="field full"><label>允许登录的星期（不勾 = 不限）</label>
+          <div class="weekday-row" id="ufWeekdays"></div></div>
+        <div class="field full"><label for="ufTimes">允许登录的时间段</label>
+          <input type="text" id="ufTimes" placeholder="留空 = 不限。如 08:00-18:00，可多段 08:00-12:00,13:30-18:00，跨夜 22:00-06:00">
+          <div class="hint" id="ufServerTime"></div></div>
+      </div>
+      <div class="form-row" style="justify-content:flex-end;margin-top:8px">
+        <button type="button" class="btn" id="userFormCancel">取消</button>
+        <button type="submit" class="btn primary" id="userFormSave">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 用户详情抽屉 -->
+<div class="drawer-mask hidden" id="drawerMask"></div>
+<aside class="drawer hidden" id="userDrawer" aria-label="用户详情">
+  <button class="close-x" id="drawerClose" aria-label="关闭">×</button>
+  <div id="drawerBody"></div>
+</aside>
+
+<aside class="drawer hidden" id="appDrawer" aria-label="软件详情">
+  <button class="close-x" id="appDrawerClose" aria-label="关闭">×</button>
+  <div id="appDrawerBody"></div>
+</aside>
+<div class="modal hidden" id="genericModal"><div class="box wide">
+  <button type="button" class="modal-close" data-close-modal aria-label="关闭">×</button>
+  <h3 id="genericTitle"></h3><div id="genericBody"></div>
+</div></div>
+<!-- 1.6.4 bug13：站内确认弹窗（替代浏览器原生 confirm/alert） -->
+<div class="modal hidden" id="confirmModal" role="alertdialog" aria-modal="true"><div class="box">
+  <button type="button" class="modal-close" data-close-modal aria-label="关闭">×</button>
+  <h3 id="confirmTitle">请确认</h3>
+  <p class="danger-txt hidden" id="confirmWarn" style="font-size:14px;line-height:1.65;font-weight:600"></p>
+  <p class="small" id="confirmMsg" style="font-size:14px;line-height:1.65;white-space:pre-line;word-break:break-all"></p>
+  <div class="form-row" style="justify-content:flex-end;margin-top:18px">
+    <button type="button" class="btn" id="confirmCancel">取消</button>
+    <button type="button" class="btn primary" id="confirmOk">确定</button>
+  </div>
+</div></div>
+<button id="backTop" title="回到顶部" aria-label="回到顶部">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+</button>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* 平台图标：Windows/Android/Apple/Linux 官方 logo 样式内联 SVG（离线可用；商标归各权利方，仅作平台标识） */
+const PLAT_ICON = {
+  windows:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#0078D4" d="M3 5.4 10.9 4.3v7.2H3Z"/><path fill="#0078D4" d="M12.3 4.1 21 2.9v8.6h-8.7Z"/><path fill="#0078D4" d="M3 12.9h7.9v7.2L3 19Z"/><path fill="#0078D4" d="M12.3 12.9H21v8.6l-8.7-1.2Z"/></svg>',
+  android:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.6 5.2 5.9 2.6M16.4 5.2l1.7-2.6" stroke="#2EAB66" stroke-width="1.7" stroke-linecap="round" fill="none"/><path fill="#2EAB66" d="M4.2 19.6v-7.1a7.8 7.8 0 0 1 15.6 0v7.1a1.6 1.6 0 0 1-1.6 1.6H5.8a1.6 1.6 0 0 1-1.6-1.6Z"/><circle cx="8.7" cy="10.6" r="1.25" fill="#fff"/><circle cx="15.3" cy="10.6" r="1.25" fill="#fff"/></svg>',
+  macos:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.7 12.9c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.9-1.6 0-3.1 1-4 2.4-1.7 2.9-.4 7.3 1.2 9.7.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.5-1-2.5-3.7ZM14.2 5.6c.7-.8 1.1-1.9 1-3-1 0-2.1.6-2.8 1.4-.6.7-1.2 1.9-1 3 1 .1 2.1-.6 2.8-1.4Z"/></svg>',
+  linux:'<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="7.4" cy="21.3" rx="3" ry="1.5" fill="#F5A623"/><ellipse cx="16.6" cy="21.3" rx="3" ry="1.5" fill="#F5A623"/><path fill="#111827" d="M12 2.2c3.4 0 5.6 3 5.6 7 0 2.4.8 4.3 1.8 6.2.6 1.2 1.3 2.4 2 3.5.4.7-.1 1.6-.9 1.6h-16.9c-.8 0-1.3-.9-.9-1.6.7-1.1 1.4-2.3 2-3.5 1-1.9 1.8-3.8 1.8-6.2 0-4 2.2-7 5.5-7Z"/><ellipse cx="12" cy="15.8" rx="3.4" ry="4.7" fill="#fff"/><circle cx="9.9" cy="7.6" r="1.55" fill="#fff"/><circle cx="14.1" cy="7.6" r="1.55" fill="#fff"/><circle cx="10.1" cy="7.9" r=".78" fill="#111827"/><circle cx="13.9" cy="7.9" r=".78" fill="#111827"/><path fill="#F5A623" d="M10.3 10.1h3.4L12 12.2Z"/></svg>',
+  'android-tv':'<svg viewBox="0 0 24 24" fill="none" stroke="#2EAB66" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12.5" rx="2"/><path d="M8 21.5h8M9 2.8 12 6l3-3.2"/></svg>',
+  ios:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.7 12.9c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.9-1.6 0-3.1 1-4 2.4-1.7 2.9-.4 7.3 1.2 9.7.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.5-1-2.5-3.7ZM14.2 5.6c.7-.8 1.1-1.9 1-3-1 0-2.1.6-2.8 1.4-.6.7-1.2 1.9-1 3 1 .1 2.1-.6 2.8-1.4Z"/></svg>',
+  other:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 7.2v9.6L12 21l-8-4.2V7.2Z"/><path d="M4.2 7.4 12 11.6l7.8-4.2M12 11.6V21"/></svg>',
+  all:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg>'
+};
+const PLAT = {windows:"Windows", android:"Android", "android-tv":"Android TV", ios:"iOS", macos:"macOS", linux:"Linux", other:"其他"};
+const CHAN = {stable:"", beta:"Beta", alpha:"Alpha", rc:"RC", nightly:"Nightly", lts:"LTS"};
+const $ = id => document.getElementById(id);
+let platform = "", category = "", hasUpdate = false, timer = null, meInfo = null, firstLoad = true;
+let lastCategories = [], lastApps = [], lastEmptyHtml = "", gridCols = 0;
+
+async function api(url, opts){
+  const resp = await fetch(url, opts);
+  let data = {};
+  try{ data = await resp.json(); }catch(e){}
+  if(!resp.ok){
+    const err = new Error(data.detail || ("请求失败 " + resp.status));
+    err.status = resp.status;
+    throw err;
+  }
+  return data;
+}
+function fmtTime(t){ if(!t) return "-"; const d=new Date(t*1000);
+  const p=n=>String(n).padStart(2,"0");
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; }
+function fmtSize(n){ if(!n) return "0 B"; const u=["B","KB","MB","GB"]; let i=0;
+  while(n>=1024 && i<3){n/=1024;i++} return n.toFixed(i?1:0)+" "+u[i]; }
+function fmtDate(t){ if(!t) return ""; const d=new Date(t*1000);
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function esc(s){ return String(s??"").replace(/[&<>"']/g,
+  c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+let toastTimer = null;
+/* 回到顶部（全局）：首页/管理后台/详情抽屉任一滚动超过一屏出现，
+   点击平滑回当前滚动容器顶部（手机同样） */
+let backTopScroller = null;
+function backTopCheck(scroller){
+  const top = scroller ? scroller.scrollTop : window.scrollY;
+  const view = scroller ? scroller.clientHeight : window.innerHeight;
+  if(top > view){ backTopScroller = scroller; $("backTop").classList.add("show"); }
+  else if(backTopScroller === scroller){ $("backTop").classList.remove("show"); }
+}
+window.addEventListener("scroll", ()=>backTopCheck(null), {passive:true});
+["adminView","appDrawer","userDrawer"].forEach(id=>{
+  const el = $(id);
+  if(el) el.addEventListener("scroll", ()=>backTopCheck(el), {passive:true});
+});
+$("backTop").addEventListener("click", ()=>{
+  if(backTopScroller && !backTopScroller.classList.contains("hidden")
+     && backTopScroller.scrollTop > 0)
+    backTopScroller.scrollTo({top:0, behavior:"smooth"});
+  else window.scrollTo({top:0, behavior:"smooth"});
+});
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"), 2400); }
+/* ---------- 主题：浅色 / 深色 / 跟随系统，localStorage 持久化 ---------- */
+function curTheme(){ const t=document.documentElement.dataset.theme;
+  return (t==="light"||t==="dark")?t:"system"; }
+function applyTheme(t){
+  document.documentElement.dataset.theme=t;
+  try{localStorage.setItem("sv-theme",t);}catch(e){}
+  document.querySelectorAll("[data-theme-seg] button").forEach(b=>
+    b.classList.toggle("on", b.dataset.themeVal===t));
+}
+document.querySelectorAll("[data-theme-seg] button").forEach(b=>
+  b.addEventListener("click",()=>applyTheme(b.dataset.themeVal)));
+applyTheme(curTheme());
+function platIcon(p){ return `<span class="plat-${esc(p)}" style="display:inline-flex">${PLAT_ICON[p]||PLAT_ICON.other}</span>`; }
+
+async function copyText(text, fileId){
+  if(fileId) fetch(`/api/files/${fileId}/copy-path-log`,{method:"POST"}).catch(()=>{});
+  try{ await navigator.clipboard.writeText(text); }
+  catch(e){ const ta=document.createElement("textarea"); ta.value=text;
+    document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
+  toast("已复制 SMB 路径");
+}
+
+/* ---------- 站点名 ---------- */
+function applySite(info){
+  if(!info) return;
+  const name = info.site_name || "SoftVault";
+  const sub = info.site_subtitle || "";
+  document.title = sub ? `${name} · ${sub}` : name;
+  $("loginSiteName").textContent = name;
+  $("brandName").textContent = name;
+  $("loginSiteSubtitle").textContent = sub;
+  $("loginSiteSubtitle").classList.toggle("hidden", !sub);
+  $("brandSubtitle").textContent = sub;
+  $("brandSubtitle").classList.toggle("hidden", !sub);
+  $("loginFoot").textContent =
+    `${name}${sub ? " · " + sub : ""}${info.version ? "  ·  v" + info.version : ""}`;
+}
+
+/* ---------- 视图切换：登录页 / 主界面互斥 ---------- */
+function applyRemembered(){
+  let saved = "";
+  try{ saved = localStorage.getItem("sv-remember-user") || ""; }catch(e){}
+  $("rememberMe").checked = !!saved;
+  $("username").value = saved;
+  $("pwd").value = "";
+}
+function showLogin(setupRequired){
+  applyRemembered();
+  $("boot").classList.add("hidden");
+  $("appView").classList.add("hidden");
+  $("adminView").classList.add("hidden");
+  $("loginView").classList.remove("hidden");
+  const err = $("loginError");
+  if(setupRequired){
+    err.textContent = "尚未初始化管理员账号：请在 .env 设置 ADMIN_USERNAME 与 ACCESS_PASSWORD 后重启容器。";
+    err.classList.add("show");
+  }
+  setTimeout(()=>{ ($("username").value ? $("pwd") : $("username")).focus(); }, 60);
+}
+let idleTimer = null;
+function armIdleTimer(){
+  clearTimeout(idleTimer);
+  const mins = meInfo && meInfo.session_idle_timeout_minutes;
+  if(!mins) return;
+  idleTimer = setTimeout(async ()=>{
+    await fetch("/api/logout",{method:"POST"}).catch(()=>{});
+    $("grid").innerHTML = ""; lastApps = []; firstLoad = true;
+    await refreshMe();
+    toast("长时间无操作，已自动退出");
+  }, mins * 60000);
+}
+["click","keydown","touchstart","scroll"].forEach(ev=>
+  document.addEventListener(ev, ()=>{ if(meInfo && meInfo.authenticated) armIdleTimer(); },
+                            {passive:true}));
+function showApp(){
+  armIdleTimer();
+  $("boot").classList.add("hidden");
+  $("loginView").classList.add("hidden");
+  $("appView").classList.remove("hidden");
+  const isAdmin = meInfo.role === "admin";
+  $("whoName").textContent = meInfo.username;
+  $("whoRole").classList.toggle("hidden", !isAdmin);
+  $("whoIp").textContent = meInfo.ip ? "IP " + meInfo.ip : "";
+  $("avatar").textContent = (meInfo.username || "U").charAt(0).toUpperCase();
+  $("ddName").textContent = meInfo.username + (isAdmin ? "（管理员）" : "");
+  $("ddMeta").textContent =
+    `来访 IP ${meInfo.ip || "-"} · v${meInfo.version || ""}`;
+  $("adminBtn").classList.toggle("hidden", !isAdmin);
+  $("pageFoot").innerHTML =
+    `<span>${esc(meInfo.site_name || "SoftVault")}${meInfo.site_subtitle ? " · " + esc(meInfo.site_subtitle) : ""}</span>` +
+    `<span>版本 v${esc(meInfo.version || "")}</span>` +
+    `<span>当前用户 ${esc(meInfo.username)} · 来访 IP ${esc(meInfo.ip || "-")}</span>`;
+}
+
+async function refreshMe(){
+  try{ meInfo = await api("/api/me"); }catch(e){ meInfo = null; }
+  applySite(meInfo);
+  if(meInfo && meInfo.authenticated){ showApp(); return true; }
+  showLogin(meInfo && meInfo.setup_required);
+  return false;
+}
+
+/* ---------- 平台筛选页签 ---------- */
+function renderTabs(){
+  const tabs = [["","全部","all"],["windows","Windows"],["android","Android"],
+                ["android-tv","Android TV"],["ios","iOS"],["macos","macOS"],
+                ["linux","Linux"],["other","其他"],["__update","有更新","all"]];
+  $("tabs").innerHTML = tabs.map(([p,label,icon]) =>
+    `<button class="tab ${(p==="__update"?hasUpdate:platform===p)?"on":""}" data-p="${p}">` +
+    `<span class="plat-${p||"other"}" style="display:inline-flex">${PLAT_ICON[icon||p]}</span>${label}</button>`
+  ).join("");
+}
+$("tabs").addEventListener("click", e=>{
+  const btn = e.target.closest(".tab"); if(!btn) return;
+  if(btn.dataset.p==="__update"){ hasUpdate = !hasUpdate; }
+  else platform = btn.dataset.p;
+  renderTabs(); load();
+});
+function renderCatTabs(){
+  const total = lastCategories.reduce((a,c)=>a+c.count,0);
+  const chips = [`<button class="tab cat-tab ${category===""?"on":""}" data-c="">全部类别 <span class="cnt">${total}</span></button>`]
+    .concat(lastCategories.map(c=>
+      `<button class="tab cat-tab ${category===c.name?"on":""}" data-c="${esc(c.name)}">${esc(c.name)} <span class="cnt">${c.count}</span></button>`));
+  $("catTabs").innerHTML = chips.join("");  // 1.6.2 bug8：无类别标签，与平台行左对齐
+}
+$("catTabs").addEventListener("click", e=>{
+  const btn = e.target.closest(".cat-tab"); if(!btn) return;
+  category = btn.dataset.c; renderCatTabs(); load();
+});
+async function setAppCategory(sel){
+  try{
+    await api("/api/admin/apps/category",{method:"PUT",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({app_key:sel.dataset.k, category:sel.value})});
+    toast(sel.value ? `类别已改为「${sel.value}」` : "已恢复自动分类");
+    load();
+  }catch(e){ toast(e.message); load(); }
+}
+
+/* ---------- 软件卡片 ---------- */
+function initialAvatar(name){
+  const ch = (name || "?").trim().charAt(0).toUpperCase() || "?";
+  let h = 0; for(const c of (name||"")) h = (h*31 + c.codePointAt(0)) % 360;
+  return `<div class="initial" style="background:linear-gradient(135deg,hsl(${h},55%,45%),hsl(${(h+40)%360},60%,38%))">${esc(ch)}</div>`;
+}
+function normVer(v){return v?String(v).replace(/(\d)\s*,\s*(?=\d)/g,"$1."):v}
+function fileHtml(f){
+  const badges = [
+    f.is_latest ? '<span class="badge latest">库内最新</span>' : "",
+    `<span class="badge">${platIcon(f.platform)}${PLAT[f.platform]||esc(f.platform)}</span>`,
+    f.arch ? `<span class="badge">${esc(f.arch)}</span>` : "",
+    CHAN[f.channel] ? `<span class="badge chan">${CHAN[f.channel]}</span>` : "",
+    `<span class="badge">${esc(f.ext.replace(".","").toUpperCase())}</span>`,
+    f.package_type ? `<span class="badge">${{installer:"安装包",portable:"便携版",single:"单文件"}[f.package_type]||esc(f.package_type)}</span>` : "",
+  ].join("");
+  return `<div class="file">
+    <div class="file-top"><span class="ver">${esc(normVer(f.version)||"版本未知")}</span>${badges}
+      <span class="file-meta">${fmtSize(f.size)} · ${fmtDate(f.mtime)}</span></div>
+    <div class="file-path" title="${esc(f.rel_path)}">${esc(f.rel_path)}</div>
+    ${f.sha256 && f.sha256!=="error" ? `<div class="file-path" title="SHA256">SHA256 ${esc(f.sha256.slice(0,16))}… <button class="btn sm" onclick="copyPlain(this.dataset.h)" data-h="${esc(f.sha256)}">复制哈希</button></div>` : ""}
+    <div class="file-actions">
+      <a class="btn primary sm" href="${f.download_url}">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11M7.5 11 12 15.5 16.5 11M4.5 19.5h15"/></svg>下载</a>
+      ${f.smb_path ? `<button class="btn sm" onclick="copyText(this.dataset.p, ${f.id})" data-p="${esc(f.smb_path)}">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" transform="translate(2 2)"/></svg>复制 SMB 路径</button>` : ""}
+    </div></div>`;
+}
+function cardHtml(g){
+  let latest = g.files.filter(f=>f.is_latest);
+  let history = g.files.filter(f=>!f.is_latest);
+  if(!latest.length){ latest = g.files; history = []; }  // 版本未知时全部直显
+  const icon = g.icon_url
+    ? `<img src="${g.icon_url}" alt="" loading="lazy" data-name="${esc(g.app_name)}" onerror="this.outerHTML=initialAvatar(this.dataset.name)">`
+    : initialAvatar(g.app_name);
+  const meta = [], meta2 = [];
+  if(g.software_category) meta.push(`<span class="cat-chip">${esc(g.software_category)}${g.category_manual?" · 手动":""}</span>`);
+  if(meInfo && meInfo.role==="admin"){
+    const opts = ['<option value="">自动分类</option>'].concat(
+      ["浏览器","下载工具","通讯社交","办公","影音娱乐","视频编辑","图像设计","输入法","解压缩","系统工具","终端与远程","网络工具","安全防护","开发工具","驱动","其他"]
+      .map(c=>`<option value="${c}" ${g.category_manual&&g.software_category===c?"selected":""}>${c}</option>`)).join("");
+    meta.push(`<select class="cat-select" data-k="${esc(g.app_key)}" title="手动改类别" onchange="setAppCategory(this)">${opts}</select>`);
+  }
+  if(g.publisher) meta.push(`<span class="meta-txt">${esc(g.publisher)}</span>`);
+  (g.categories||[]).forEach(c=>meta.push(
+    `<span class="cat meta-txt"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" style="width:13px;height:13px"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>${esc(c)}</span>`));
+  const vs = g.version_status || {};
+  if(vs.state==="update") meta2.push(`<span class="badge update">官网已有 ${esc(normVer(vs.official_version))}</span>`);
+  else if(vs.state==="latest") meta2.push('<span class="badge official-ok">已是官网最新</span>');
+  else if(vs.state==="error") meta2.push(`<span class="badge" title="${esc(vs.error||"")}">已绑定 ${esc(vs.external_id||vs.provider||"")} · 查询失败</span>`);
+  else if(vs.state==="bound") meta2.push(`<span class="badge">已绑定 ${esc(vs.external_id||vs.provider||"")}</span>`);
+  else if(vs.state==="platform_mismatch") meta2.push(`<span class="badge" title="绑定源与库内平台不匹配，请到后台版本监测一键改绑">平台错绑 ${esc(vs.provider||"")}</span>`);
+  else if(vs.state==="pending") meta2.push('<span class="badge">版本源待确认</span>');
+  else meta2.push('<span class="badge">未绑定版本源</span>');
+  (g.software_groups||[]).forEach(sg=>meta2.push(`<span class="cat-chip">${esc(sg.name)}</span>`));
+  const platIcons = (g.platforms||[]).map(p=>
+    `<span class="plat-${esc(p)}" title="${PLAT[p]||esc(p)}" style="display:inline-flex">${PLAT_ICON[p]||PLAT_ICON.other}</span>`).join("");
+  if(platIcons) meta2.push(`<span class="plat-icons">${platIcons}</span>`);
+  return `<article class="card">
+    <div class="card-head">
+      <div class="head-row head-main">
+        <div class="app-icon" onclick="openDetail(this.dataset.k)" data-k="${esc(g.app_key)}" title="查看详情">${icon}</div>
+        <div class="app-name" title="${esc(g.app_name)}" onclick="openDetail(this.dataset.k)" data-k="${esc(g.app_key)}">${esc(g.app_name)}</div>
+        <span class="count-chip">${g.file_count} 个安装包</span><button class="btn sm" onclick="openDetail(this.dataset.k)" data-k="${esc(g.app_key)}">详情</button>
+      </div>
+      <div class="head-row head-meta app-meta">${meta.join('<span aria-hidden="true">·</span>')}${meta.length&&meta2.length?'<span aria-hidden="true">·</span>':""}${meta2.join("")}</div>
+    </div>
+    ${latest.map(fileHtml).join("")}
+    ${history.length ? `<details class="history"><summary>
+      <svg class="ic chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
+      历史版本（${history.length}）</summary>${history.map(fileHtml).join("")}</details>` : ""}
+  </article>`;
+}
+
+function gridColCount(){
+  const w = window.innerWidth;
+  return w >= 1500 ? 4 : w >= 1100 ? 3 : w >= 821 ? 2 : 1;
+}
+function renderGrid(){
+  if(!lastApps.length){ $("grid").innerHTML = lastEmptyHtml; gridCols = 0; return; }
+  const cols = Math.min(gridColCount(), lastApps.length);
+  gridCols = cols;
+  const buckets = Array.from({length:cols}, ()=>[]);
+  lastApps.forEach((g,i)=>buckets[i%cols].push(cardHtml(g)));
+  $("grid").innerHTML = buckets.map(b=>`<div class="grid-col">${b.join("")}</div>`).join("");
+}
+let resizeTimer = null;
+window.addEventListener("resize", ()=>{
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(()=>{
+    if(lastApps.length && Math.min(gridColCount(), lastApps.length) !== gridCols) renderGrid();
+  }, 180);
+});
+function renderScan(scan){
+  const banner = $("scanBanner");
+  const prog = (scan && scan.progress) || {};
+  let html = "", warn = false;
+  if(scan && scan.running && prog.phase === "traversal"){
+    html = `正在遍历目录：已看 ${prog.dirs||0} 个目录 / ${prog.files_seen||0} 个文件，` +
+      `找到 ${prog.matched||0} 个安装包${prog.current ? " · " + esc(prog.current) : ""}` +
+      `<div class="bar indet"><i></i></div>`;
+  } else if(scan && scan.running){
+    const pct = prog.total ? Math.min(100, Math.round((prog.done||0)/prog.total*100)) : 0;
+    const elapsed = prog.current_elapsed_sec ? `，已耗时 ${Math.round(prog.current_elapsed_sec)} 秒` : "";
+    const size = prog.current_size ? `（${fmtSize(prog.current_size)}${elapsed}）` : "";
+    html = `正在解析 ${prog.done||0}/${prog.total||"?"}（${pct}%）` +
+      `${prog.current ? " · " + esc(prog.current) + size : ""}` +
+      (prog.failed ? ` · 已有 ${prog.failed} 个文件失败兜底` : "") +
+      `<div class="bar"><i style="width:${pct}%"></i></div>`;
+  } else if(scan && scan.last_error){
+    warn = true;
+    html = "上次扫描出错：" + esc(scan.last_error);
+  } else if(scan && scan.last_result && scan.last_result.failed_count){
+    warn = true;
+    html = `上次扫描完成，${scan.last_result.failed_count} 个文件读取/解析失败，` +
+      `已用文件名兜底收录（详情见容器日志）`;
+  }
+  banner.innerHTML = html ? `<div class="scan-box${warn?" warn":""}">${html}</div>` : "";
+  banner.classList.toggle("hidden", !html);
+}
+
+async function load(){
+  if(firstLoad){
+    $("grid").innerHTML = '<div class="grid-col">' + '<div class="skeleton"></div>'.repeat(2) + '</div>' +
+      '<div class="grid-col">' + '<div class="skeleton"></div>'.repeat(2) + '</div>';
+  }
+  const q = $("q").value.trim();
+  const url = "/api/apps?q="+encodeURIComponent(q)+"&platform="+encodeURIComponent(platform)+"&category="+encodeURIComponent(category)+(hasUpdate?"&has_update=1":"");
+  let data;
+  try{ data = await api(url); }
+  catch(e){
+    if(e.status === 401 || e.status === 403){ await refreshMe(); return; }
+    $("grid").innerHTML = `<div class="empty"><div class="big">加载失败</div>${esc(e.message)}</div>`;
+    return;
+  }
+  firstLoad = false;
+  const platTxt = (platform ? ` · ${PLAT[platform]||platform}` : "") +
+    (category ? ` · ${category}` : "");
+  lastCategories = data.categories || [];
+  window._sourceType = data.source || window._sourceType;
+  renderCatTabs();
+  $("stats").textContent =
+    `${data.total_apps} 个软件 · ${data.total_files} 个安装包${platTxt}`;  // 1.6.2：来源只在后台显示
+  renderScan(data.scan);
+  lastApps = data.apps;
+  lastEmptyHtml = `<div class="empty" style="flex:1"><div class="big">没有找到安装包</div>
+       ${q || platform || category ? "换个关键词或筛选试试。" :
+         "把安装包放进共享文件夹后，到管理后台点「重新扫描」。"}</div>`;
+  renderGrid();
+  if(data.scan && data.scan.running){ clearTimeout(timer); timer=setTimeout(load, 3000); }
+}
+$("q").addEventListener("input", ()=>{ clearTimeout(timer); timer=setTimeout(load,300); });
+
+/* ---------- 登录 / 退出 / 改密 ---------- */
+$("eyeBtn").addEventListener("click", ()=>{
+  const pwd = $("pwd");
+  pwd.type = pwd.type === "password" ? "text" : "password";
+  pwd.focus();
+});
+$("loginForm").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const btn = $("loginBtn"), err = $("loginError");
+  err.classList.remove("show");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>登录中…';
+  try{
+    const remember = $("rememberMe").checked;
+    await api("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({username:$("username").value.trim(),
+                           password:$("pwd").value, remember})});
+    try{
+      if(remember) localStorage.setItem("sv-remember-user", $("username").value.trim());
+      else localStorage.removeItem("sv-remember-user");
+    }catch(e){}
+    $("pwd").value = "";
+    firstLoad = true;
+    if(await refreshMe()) load();
+  }catch(ex){
+    err.textContent = ex.message;
+    err.classList.add("show");
+    $("pwd").select();
+  }finally{
+    btn.disabled = false;
+    btn.textContent = "登 录";
+  }
+});
+$("userBtn").addEventListener("click", e=>{
+  e.stopPropagation();
+  $("userDropdown").classList.toggle("hidden");
+});
+document.addEventListener("click", e=>{
+  if(!e.target.closest(".user-menu")) $("userDropdown").classList.add("hidden");
+});
+$("logoutBtn").addEventListener("click", async ()=>{
+  await fetch("/api/logout",{method:"POST"});
+  $("userDropdown").classList.add("hidden");
+  $("grid").innerHTML = ""; $("q").value = ""; platform = ""; category = ""; lastApps=[]; renderTabs(); renderCatTabs();
+if("serviceWorker" in navigator){ navigator.serviceWorker.register("/sw.js").catch(()=>{}); }
+  firstLoad = true;
+  await refreshMe();
+});
+$("changePwdBtn").addEventListener("click", ()=>{
+  $("userDropdown").classList.add("hidden");
+  $("pwdModal").classList.remove("hidden");
+  setTimeout(()=>$("oldPwd").focus(), 60);
+});
+$("pwdCancel").addEventListener("click", ()=>$("pwdModal").classList.add("hidden"));
+$("pwdModal").addEventListener("click", e=>{
+  if(e.target === $("pwdModal")) $("pwdModal").classList.add("hidden");
+});
+$("pwdForm").addEventListener("submit", async e=>{
+  e.preventDefault();
+  try{
+    await api("/api/change-password",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({old_password:$("oldPwd").value,
+                           new_password:$("newPwd").value})});
+    $("pwdModal").classList.add("hidden");
+    $("oldPwd").value = $("newPwd").value = "";
+    toast("密码已修改，其他设备已下线");
+  }catch(ex){ toast(ex.message); }
+});
+
+/* ---------- 管理后台 ---------- */
+let adminTab = "overview", visUserId = null, visData = null;
+$("adminBtn").addEventListener("click", ()=>{
+  $("userDropdown").classList.add("hidden");
+  $("adminView").classList.remove("hidden");
+  renderAdmin();
+});
+$("adminClose").addEventListener("click", ()=>{
+  $("adminView").classList.add("hidden"); load();
+});
+$("atabs").addEventListener("click", e=>{
+  const btn = e.target.closest(".atab"); if(!btn) return;
+  document.querySelectorAll("#atabs .atab").forEach(t=>t.classList.remove("on"));
+  btn.classList.add("on"); adminTab = btn.dataset.t; renderAdmin();
+});
+async function renderAdmin(){
+  const body = $("adminBody");
+  body.innerHTML = '<div class="acard"><div class="spinner" style="margin:18px auto"></div></div>';
+  try{
+    if(adminTab==="overview") body.innerHTML = await adminOverview();
+    else if(adminTab==="users") body.innerHTML = await adminUsers();
+    else if(adminTab==="visibility") body.innerHTML = await adminVisibility();
+    else if(adminTab==="usergroups") body.innerHTML = await adminUserGroups();
+    else if(adminTab==="softwaregroups") body.innerHTML = await adminSoftwareGroups();
+    else if(adminTab==="versions"){ body.innerHTML = await adminVersions();
+      resumeAutoMatch(); }
+    else if(adminTab==="cleanup") body.innerHTML = await adminCleanup();
+    else if(adminTab==="shares") body.innerHTML = await adminShares();
+    else if(adminTab==="settings") body.innerHTML = await adminSettings();
+    else body.innerHTML = await adminLogs();
+  }catch(e){ body.innerHTML = `<div class="acard danger-txt">${esc(e.message)}</div>`; }
+}
+async function adminOverview(){
+  const d = await api("/api/admin/overview");
+  const scan = d.scan||{}, prog = scan.progress||{};
+  const up = Math.floor(d.uptime_sec/3600)+" 小时 "+Math.floor(d.uptime_sec%3600/60)+" 分钟";
+  const last = scan.last_result
+    ? `共 ${scan.last_result.seen} 个，新解析 ${scan.last_result.parsed}，缓存跳过 ${scan.last_result.skipped_cached}，失败兜底 ${scan.last_result.failed_count}，耗时 ${scan.last_result.duration_sec}s`
+    : "暂无";
+  const st = d.stats||{}, disk = st.disk||{};
+  const diskPct = disk.total ? Math.min(100, Math.round(disk.used/disk.total*100)) : 0;
+  const diskCls = diskPct > 95 ? "danger" : diskPct > 85 ? "warn" : "";
+  const diskTxt = disk.total
+    ? `<div class="disk-bar ${diskCls}" role="progressbar" aria-valuenow="${diskPct}" aria-valuemin="0" aria-valuemax="100" title="占用 ${diskPct}%"><i style="width:${diskPct}%"></i></div>
+       <div class="disk-legend"><span>已用 <b>${fmtSize(disk.used)}</b>（${diskPct}%）</span>
+       <span>剩余 <b>${fmtSize(disk.free)}</b></span><span>总容量 <b>${fmtSize(disk.total)}</b></span>
+       ${diskPct>85?`<span class="${diskPct>95?"danger-txt":""}">空间${diskPct>95?"严重不足":"偏紧"}，注意清理</span>`:""}</div>`
+    : "未知（来源未返回容量）";
+  const platRows = (st.by_platform||[]).map(x=>
+    `<tr><td>${platIcon(x.platform)} ${PLAT[x.platform]||esc(x.platform)}</td><td>${x.files}</td><td>${fmtSize(x.size)}</td></tr>`).join("");
+  const catRows = (st.by_category||[]).map(x=>
+    `<tr><td>${esc(x.category)}</td><td>${x.apps}</td></tr>`).join("");
+  const topRows = (st.top_downloads||[]).map((x,i)=>
+    `<tr><td>${i+1}</td><td>${esc(x.app_name||"")}</td><td>${x.n}</td></tr>`).join("");
+  const upd = st.update_download||{};
+  return `<div class="stat-cards">
+      <div class="stat-card"><div class="num">${d.total_apps}</div><div class="lbl">软件数</div></div>
+      <div class="stat-card"><div class="num">${d.total_files}</div><div class="lbl">安装包数</div></div>
+      <div class="stat-card"><div class="num">${fmtSize(st.total_size||0)}</div><div class="lbl">安装包总容量</div></div>
+      <div class="stat-card"><div class="num">${st.has_update||0}</div><div class="lbl">有官网新版</div></div>
+      <div class="stat-card"><div class="num">${st.total_downloads||0}</div><div class="lbl">累计下载</div></div>
+    </div>
+    <div class="acard"><h3>统计概览</h3>
+    <div class="form-row" style="margin-bottom:12px">
+      <button class="btn primary" onclick="adminRescan(this)" ${scan.running?"disabled":""}>${scan.running?"扫描中…":"重新扫描"}</button>
+      ${upd.running?`<span class="small">更新下载中：${esc(upd.app_name||"")} ${esc(upd.status||"")} ${upd.total?Math.round((upd.progress||0)/upd.total*100)+"%":fmtSize(upd.progress||0)}</span>`:""}
+      ${upd.status==="error"&&upd.error?`<span class="small danger-txt">上次更新下载失败：${esc(upd.error)}</span>
+        <button class="btn sm" onclick="clearUpdateStatus()">清除</button>`:""}
+      ${upd.status==="done"&&upd.result?`<span class="small">上次更新下载：${esc(upd.result)}</span>
+        <button class="btn sm" onclick="clearUpdateStatus()">清除</button>`:""}
+    </div>
+    <div class="table-wrap"><table class="kv">
+    <tr><th>来源空间</th><td colspan="3">${diskTxt}</td></tr>
+    <tr><th>版本源已绑定</th><td>${st.version_bound||0}（待确认 ${st.version_pending||0}）</td>
+        <th>SHA256 已计算</th><td>${st.hashed_files||0}/${d.total_files}，重复组 ${st.duplicate_groups||0}</td></tr>
+    </table></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:14px">
+      <div><h4>平台分布</h4><div class="table-wrap"><table><thead><tr><th>平台</th><th>包数</th><th>容量</th></tr></thead><tbody>${platRows||'<tr><td colspan="3" class="small">暂无</td></tr>'}</tbody></table></div></div>
+      <div><h4>类别分布（软件数）</h4><div class="table-wrap"><table><thead><tr><th>类别</th><th>软件</th></tr></thead><tbody>${catRows||'<tr><td colspan="2" class="small">暂无</td></tr>'}</tbody></table></div></div>
+      <div><h4>下载排行</h4><div class="table-wrap"><table><thead><tr><th>#</th><th>软件</th><th>次数</th></tr></thead><tbody>${topRows||'<tr><td colspan="3" class="small">暂无下载记录</td></tr>'}</tbody></table></div></div>
+    </div></div>
+    <div class="acard"><h3>软件信息</h3>
+    <div class="table-wrap"><table class="kv">
+    <tr><th>站点名称</th><td>${esc(d.site_name||"")}${d.site_subtitle?" · "+esc(d.site_subtitle):""}</td>
+        <th>当前版本</th><td>v${esc(d.version)}</td></tr>
+    <tr><th>来源</th><td>${d.source==="smb"?"SMB 直连":d.source==="openlist"?"OpenList":"本地目录"}</td>
+        <th>运行时长</th><td>${up}（启动于 ${fmtTime(d.started_at)}）</td></tr>
+    <tr><th>软件数</th><td>${d.total_apps}</td><th>安装包数</th><td>${d.total_files}</td></tr>
+    <tr><th>用户数</th><td>${d.total_users}</td>
+        <th>扫描状态</th><td>${scan.running?`扫描中 ${prog.done||0}/${prog.total||"?"}`:"空闲"}</td></tr>
+    <tr><th>最近扫描</th><td>${fmtTime(scan.last_at)}</td>
+        <th>定时扫描</th><td>${d.config.scan_interval_minutes} 分钟</td></tr>
+    <tr><th>最近结果</th><td colspan="3">${esc(last)}${scan.last_error?" · 错误："+esc(scan.last_error):""}</td></tr>
+    <tr><th>服务器时间</th><td>${esc(d.server_time||"-")}</td>
+        <th>软件类别</th><td>自动分类 + 管理员手动覆盖（卡片上可改）</td></tr>
+    <tr><th>会话有效期</th><td>${d.config.session_ttl_hours} 小时</td>
+        <th>代理头信任</th><td>${d.config.trust_proxy_headers?"开（取 X-Forwarded-For）":"关（取直连 IP）"}</td></tr>
+    </table></div></div>`;
+}
+let userPage = 1, userQuery = {q:"", role:"", status:""}, editingUser = null, serverTimeTxt = "";
+const WEEKDAYS = ["周一","周二","周三","周四","周五","周六","周日"];
+function policyTags(u){
+  const t = [];
+  if(u.allowed_ips) t.push('<span class="policy-tag">IP 限制</span>');
+  if((u.allowed_weekdays&&u.allowed_weekdays.length)||u.allowed_time_ranges)
+    t.push('<span class="policy-tag">时间限制</span>');
+  return t.join("") || '<span class="small">不限</span>';
+}
+async function adminUsers(){
+  const params = new URLSearchParams({q:userQuery.q, role:userQuery.role,
+    status:userQuery.status, page:userPage, page_size:20});
+  const d = await api("/api/admin/users?" + params);
+  serverTimeTxt = d.server_time ? `服务器时间 ${d.server_time}（${WEEKDAYS[d.server_weekday]}），登录时间策略按服务器本地时区判断。` : "";
+  const st = d.stats || {};
+  const pages = Math.max(1, Math.ceil(d.total / d.page_size));
+  const rows = d.users.map(u=>{
+    let h=0; for(const c of u.username) h=(h*31+c.codePointAt(0))%360;
+    return `<tr>
+    <td><div class="u-cell">
+      <span class="u-avatar" style="background:linear-gradient(135deg,hsl(${h},55%,45%),hsl(${(h+40)%360},60%,38%))">${esc(u.username.charAt(0).toUpperCase())}</span>
+      <span><span class="u-name">${esc(u.username)}</span>
+      ${u.remark?`<br><span class="u-remark">${esc(u.remark)}</span>`:""}</span></div></td>
+    <td>${u.role==="admin"?'<span class="badge role-admin">管理员</span>':'<span class="badge role-user">普通用户</span>'}</td>
+    <td>${u.disabled?'<span class="status-dot off"></span><span class="danger-txt">已禁用</span>'
+                     :'<span class="status-dot"></span>启用'}</td>
+    <td>${policyTags(u)}</td>
+    <td>${fmtTime(u.last_login_at)}<br><span class="small">${esc(u.last_login_ip||"-")}${u.last_login_browser?" · "+esc(u.last_login_browser):""}</span></td>
+    <td>${fmtDate(u.created_at)||"-"}</td>
+    <td>${u.hidden_count} 条</td>
+    <td><div class="row-actions">
+      <button class="btn sm" onclick="openUserDetail(${u.id})">详情</button>
+      <button class="btn sm" onclick='openUserModal(${JSON.stringify(u).replace(/'/g,"&#39;")})'>编辑</button>
+      <button class="btn sm" onclick="gotoVisibility(${u.id})">权限</button>
+      <button class="btn sm" onclick="toggleUser(${u.id},${u.disabled?0:1})">${u.disabled?"启用":"禁用"}</button>
+      <button class="btn sm danger" onclick="deleteUser(${u.id},'${esc(u.username)}')">删除</button>
+    </div></td></tr>`;}).join("");
+  return `<div class="stat-cards">
+      <div class="stat-card"><div class="num">${st.total??0}</div><div class="lbl">用户总数</div></div>
+      <div class="stat-card"><div class="num">${st.admins??0}</div><div class="lbl">管理员</div></div>
+      <div class="stat-card"><div class="num">${st.disabled??0}</div><div class="lbl">已禁用</div></div>
+      <div class="stat-card"><div class="num">${st.today_logins??0}</div><div class="lbl">今日登录次数</div></div>
+    </div>
+    <div class="acard">
+    <div class="form-row" style="margin-bottom:16px">
+      <input type="text" id="userSearch" placeholder="搜索用户名 / 备注…" value="${esc(userQuery.q)}"
+        oninput="userQuery.q=this.value;userPage=1;debounceUsers()" style="flex:1;min-width:160px">
+      <select onchange="userQuery.role=this.value;userPage=1;renderAdmin()">
+        <option value="" ${!userQuery.role?"selected":""}>全部角色</option>
+        <option value="admin" ${userQuery.role==="admin"?"selected":""}>管理员</option>
+        <option value="user" ${userQuery.role==="user"?"selected":""}>普通用户</option></select>
+      <select onchange="userQuery.status=this.value;userPage=1;renderAdmin()">
+        <option value="" ${!userQuery.status?"selected":""}>全部状态</option>
+        <option value="enabled" ${userQuery.status==="enabled"?"selected":""}>启用</option>
+        <option value="disabled" ${userQuery.status==="disabled"?"selected":""}>已禁用</option></select>
+      <button class="btn primary" onclick="openUserModal(null)">＋ 新建用户</button>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>用户</th><th>角色</th><th>状态</th><th>登录策略</th><th>最近登录</th><th>创建时间</th><th>隐藏规则</th><th>操作</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="8" class="small">没有符合条件的用户</td></tr>'}</tbody></table></div>
+    <div class="pager"><span class="small">共 ${d.total} 人 · 第 ${d.page}/${pages} 页</span>
+      <button class="btn sm" ${d.page<=1?"disabled":""} onclick="userPage--;renderAdmin()">上一页</button>
+      <button class="btn sm" ${d.page>=pages?"disabled":""} onclick="userPage++;renderAdmin()">下一页</button>
+    </div>
+    <p class="small" style="margin:12px 0 0">默认全部软件可见；到「权限」里逐个隐藏个别软件。${esc(serverTimeTxt)}</p></div>`;
+}
+let userSearchTimer = null;
+function debounceUsers(){
+  clearTimeout(userSearchTimer);
+  userSearchTimer = setTimeout(async ()=>{
+    await renderAdmin();
+    const el = $("userSearch");
+    if(el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+  }, 350);
+}
+async function openUserModal(u){
+  editingUser = u;
+  $("userModalTitle").textContent = u ? `编辑用户 ${u.username}` : "新建用户";
+  $("userFormError").classList.remove("show");
+  $("ufUsername").value = u ? u.username : "";
+  $("ufUsername").disabled = !!u;
+  $("ufPassword").value = "";
+  $("ufPasswordLabel").textContent = u ? "重置密码（可选）" : "初始密码 *";
+  $("ufPasswordHint").textContent = u ? "留空 = 不改密码；填写后该用户现有会话全部下线。" : "";
+  $("ufRole").value = u ? u.role : "user";
+  $("ufStatus").value = u && u.disabled ? "1" : "0";
+  $("ufRemark").value = u ? (u.remark||"") : "";
+  $("ufIps").value = u ? (u.allowed_ips||"") : "";
+  $("ufTimes").value = u ? (u.allowed_time_ranges||"") : "";
+  $("ufServerTime").textContent = serverTimeTxt;
+  const days = new Set(u ? (u.allowed_weekdays||[]) : []);
+  $("ufWeekdays").innerHTML = WEEKDAYS.map((w,i)=>
+    `<label><input type="checkbox" value="${i}" ${days.has(i)?"checked":""}>${w}</label>`).join("");
+  try{ const gd = await api("/api/admin/user-groups");
+    const mine = new Set(u?(u.group_ids||[]):[]);
+    $("ufGroups").innerHTML = gd.groups.length ? gd.groups.map(g=>
+      `<label><input type="checkbox" class="ufGroup" value="${g.id}" ${mine.has(g.id)?"checked":""}>${esc(g.name)}</label>`).join("")
+      : '<span class="small">暂无用户组（后台「用户组」页新建）</span>';
+  }catch(e){ $("ufGroups").innerHTML = '<span class="small">用户组加载失败</span>'; }
+  $("userModal").classList.remove("hidden");
+  setTimeout(()=>$(u?"ufRemark":"ufUsername").focus(), 60);
+}
+function closeUserModal(){ $("userModal").classList.add("hidden"); editingUser = null; }
+$("userFormCancel").addEventListener("click", closeUserModal);
+$("userModal").addEventListener("click", e=>{ if(e.target===$("userModal")) closeUserModal(); });
+$("userForm").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const err = $("userFormError");
+  err.classList.remove("show");
+  const isSelf = editingUser && meInfo && editingUser.username === meInfo.username;
+  const payload = {
+    role: $("ufRole").value, disabled: $("ufStatus").value === "1",
+    remark: $("ufRemark").value.trim(),
+    allowed_ips: $("ufIps").value.trim(),
+    allowed_weekdays: [...document.querySelectorAll("#ufWeekdays input:checked")].map(x=>+x.value),
+    allowed_time_ranges: $("ufTimes").value.trim(),
+    group_ids: [...document.querySelectorAll(".ufGroup:checked")].map(x=>+x.value),
+  };
+  if($("ufPassword").value) payload.password = $("ufPassword").value;
+  if(isSelf && (payload.allowed_ips || payload.allowed_time_ranges
+      || payload.allowed_weekdays.length || payload.disabled)){
+    if(!await siteConfirm("你正在给自己设置登录限制/禁用，若填错可能把自己锁在外面（需要改数据库才能恢复）。确定保存？",{title:"保存登录限制",okText:"确定保存",danger:true})) return;
+  }
+  const btn = $("userFormSave"); btn.disabled = true;
+  try{
+    if(editingUser){
+      await api(`/api/admin/users/${editingUser.id}`,{method:"PATCH",
+        headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+      toast("用户已保存");
+    }else{
+      payload.username = $("ufUsername").value.trim();
+      if(!payload.password) throw new Error("请填写初始密码（至少 8 位）");
+      await api("/api/admin/users",{method:"POST",
+        headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+      toast("用户已创建");
+    }
+    closeUserModal(); renderAdmin();
+  }catch(ex){ err.textContent = ex.message; err.classList.add("show"); }
+  finally{ btn.disabled = false; }
+});
+async function toggleUser(id, disabled){
+  try{ await api(`/api/admin/users/${id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({disabled:!!disabled})}); renderAdmin(); }
+  catch(e){ toast(e.message); }
+}
+async function deleteUser(id, name){
+  if(!await siteConfirm(`确定删除用户 ${name}？其会话与隐藏规则会一并删除。`,{title:"删除用户",okText:"删除",danger:true})) return;
+  try{ await api(`/api/admin/users/${id}`,{method:"DELETE"}); toast("已删除"); renderAdmin(); }
+  catch(e){ toast(e.message); }
+}
+function reasonTxt(r){
+  return {bad_password:"密码错误",no_such_user:"用户不存在",disabled:"账号禁用",
+    locked:"失败锁定",policy_ip:"IP 不在白名单",policy_time:"不在允许时间",
+    policy_mac:"MAC 不匹配/未验证",mac_unverified:"成功（MAC 未验证）"}[r] || r || "";
+}
+async function openUserDetail(id){
+  $("drawerMask").classList.remove("hidden");
+  $("userDrawer").classList.remove("hidden");
+  $("drawerBody").innerHTML = '<div class="spinner" style="margin:40px auto"></div>';
+  try{
+    const d = await api(`/api/admin/users/${id}/detail`);
+    const u = d.user;
+    const days = (u.allowed_weekdays||[]).map(i=>WEEKDAYS[i]).join("、");
+    const loginRows = d.login_logs.map(l=>`<tr><td>${fmtTime(l.ts)}</td><td>${esc(l.ip||"-")}</td>
+      <td>${l.success?'<span class="ok-txt">成功</span>':'<span class="danger-txt">失败</span>'}
+      ${l.reason?`<br><span class="small">${esc(reasonTxt(l.reason))}</span>`:""}
+      ${l.mac?`<br><span class="small">${esc(l.mac)}</span>`:""}</td>
+      <td class="small">${esc(l.browser||"")}</td></tr>`).join("");
+    const dlRows = d.downloads.map(l=>`<tr><td>${fmtTime(l.ts)}</td><td>${esc(l.ip||"-")}</td>
+      <td>${esc(l.app_name||"")}<br><span class="small">${esc(l.rel_path||"")}</span></td></tr>`).join("");
+    const auditRows = d.audit_logs.map(a=>`<tr><td>${fmtTime(a.ts)}</td>
+      <td>${esc(a.action_label||a.action)}<br><span class="small">操作者 ${esc(a.actor_username||"-")}${a.detail?" · "+esc(a.detail):""}</span></td>
+      <td class="small">${esc(a.ip||"-")}<br>${esc(a.browser||"")}</td></tr>`).join("");
+    $("drawerBody").innerHTML = `
+      <h3>${esc(u.username)} ${u.role==="admin"?'<span class="badge role-admin">管理员</span>':'<span class="badge role-user">普通用户</span>'}
+        ${u.disabled?'<span class="danger-txt" style="font-size:13px">已禁用</span>':""}</h3>
+      <h4>基本信息与登录策略</h4>
+      <dl class="kv-list">
+        <dt>备注</dt><dd>${esc(u.remark||"-")}</dd>
+        <dt>创建时间</dt><dd>${fmtTime(u.created_at)}</dd>
+        <dt>最后登录</dt><dd>${fmtTime(u.last_login_at)} · ${esc(u.last_login_ip||"-")}${u.last_login_browser?" · "+esc(u.last_login_browser):""}</dd>
+        <dt>允许 IP</dt><dd>${esc(u.allowed_ips||"不限")}</dd>
+        <dt>允许星期</dt><dd>${days||"不限"}</dd>
+        <dt>允许时间段</dt><dd>${esc(u.allowed_time_ranges||"不限")}</dd>
+        <dt>隐藏规则</dt><dd>${u.hidden_count} 条</dd>
+      </dl>
+      <p class="small">${esc(d.server_time?`服务器时间 ${d.server_time}（${WEEKDAYS[d.server_weekday]}）`:"")}</p>
+      <h4>登录历史（最近 50 条）</h4>
+      <div class="table-wrap"><table class="mini-table"><thead><tr><th>时间</th><th>IP</th><th>结果</th><th>浏览器</th></tr></thead>
+      <tbody>${loginRows||'<tr><td colspan="4" class="small">暂无记录</td></tr>'}</tbody></table></div>
+      <h4>下载记录（最近 50 条）</h4>
+      <div class="table-wrap"><table class="mini-table"><thead><tr><th>时间</th><th>IP</th><th>软件</th></tr></thead>
+      <tbody>${dlRows||'<tr><td colspan="3" class="small">暂无记录</td></tr>'}</tbody></table></div>
+      <h4>操作日志（本人操作 + 管理员对其操作，最近 100 条）</h4>
+      <div class="table-wrap"><table class="mini-table"><thead><tr><th>时间</th><th>操作</th><th>IP / 浏览器</th></tr></thead>
+      <tbody>${auditRows||'<tr><td colspan="3" class="small">暂无记录</td></tr>'}</tbody></table></div>`;
+  }catch(e){ $("drawerBody").innerHTML = `<p class="danger-txt">${esc(e.message)}</p>`; }
+}
+function closeDrawer(){
+  $("drawerMask").classList.add("hidden");
+  $("userDrawer").classList.add("hidden");
+}
+$("drawerClose").addEventListener("click", closeDrawer);
+$("drawerMask").addEventListener("click", closeDrawer);
+
+function gotoVisibility(id){
+  visUserId = id; adminTab = "visibility";
+  document.querySelectorAll("#atabs .atab").forEach(t=>t.classList.toggle("on", t.dataset.t==="visibility"));
+  renderAdmin();
+}
+async function adminVisibility(){
+  const d = await api("/api/admin/users");
+  const users = d.users.filter(u=>u.role!=="admin");
+  if(!users.length) return '<div class="acard">还没有普通用户，先到「用户管理」新建。管理员始终能看到全部软件。</div>';
+  if(!visUserId || !users.some(u=>u.id===visUserId)) visUserId = users[0].id;
+  visData = await api(`/api/admin/users/${visUserId}/visibility`);
+  const hiddenApps = new Set(visData.hidden.app);
+  const hiddenCats = new Set(visData.hidden.category);
+  const hiddenPlats = new Set(visData.hidden.platform);
+  const hiddenSgs = new Set(visData.hidden.software_group||[]);
+  const opts = users.map(u=>`<option value="${u.id}" ${u.id===visUserId?"selected":""}>${esc(u.username)}</option>`).join("");
+  const appRows = visData.apps.map(a=>`<label data-name="${esc(a.app_name.toLowerCase())}">
+    <input type="checkbox" class="visApp" value="${esc(a.app_key)}" ${hiddenApps.has(a.app_key)?"checked":""}>
+    <span><strong>${esc(a.app_name)}</strong>
+    <span class="small">${a.file_count} 个包 · ${a.platforms.map(p=>PLAT[p]||p).join(" / ")}${a.categories.length?" · "+esc(a.categories.join("、")):""}</span></span></label>`).join("");
+  const catRows = visData.categories.map(c=>`<label>
+    <input type="checkbox" class="visCat" value="${esc(c)}" ${hiddenCats.has(c)?"checked":""}><span>${esc(c)}</span></label>`).join("");
+  const platRows = visData.platforms.map(p=>`<label>
+    <input type="checkbox" class="visPlat" value="${esc(p)}" ${hiddenPlats.has(p)?"checked":""}>
+    ${platIcon(p)}<span>${PLAT[p]||esc(p)}</span></label>`).join("");
+  return `<div class="acard"><h3>可见性权限</h3>
+    <div class="form-row"><span style="font-weight:600">用户</span>
+      <select onchange="visUserId=+this.value;renderAdmin()">${opts}</select>
+      <span class="small">勾选 = 对该用户隐藏（列表 / 搜索 / 下载 / 图标都看不到）；不勾 = 可见。</span></div>
+    <h4>按软件隐藏</h4>
+    <input type="text" id="visSearch" placeholder="搜索软件名…" oninput="filterVisApps(this.value)" style="margin-bottom:10px;width:280px;max-width:100%">
+    <div class="checklist" id="visApps">${appRows || '<span class="small">暂无软件</span>'}</div>
+    <h4>按分类批量隐藏</h4><div class="checklist">${catRows || '<span class="small">暂无分类</span>'}</div>
+    <h4>按平台批量隐藏</h4><div class="checklist">${platRows}</div>
+    <h4>按软件组批量隐藏</h4><div class="checklist">${(visData.software_groups||[]).map(sg=>`<label>
+      <input type="checkbox" class="visSg" value="${sg.id}" ${hiddenSgs.has(String(sg.id))?"checked":""}><span>${esc(sg.name)}</span></label>`).join("") || '<span class="small">暂无软件组</span>'}</div>
+    <div class="form-row" style="margin-top:18px">
+      <button class="btn primary" onclick="saveVisibility()">保存权限</button>
+      <button class="btn" onclick="previewVisibility()">以该用户视角预览</button>
+      <button class="btn" onclick="effectivePreview()">有效权限预览</button>
+      <span class="small" id="visPreview"></span>
+    </div></div>`;
+}
+function filterVisApps(q){
+  q = q.trim().toLowerCase();
+  document.querySelectorAll("#visApps label").forEach(l=>{
+    l.style.display = !q || l.dataset.name.includes(q) ? "" : "none";
+  });
+}
+async function saveVisibility(){
+  const vals = cls => [...document.querySelectorAll("."+cls+":checked")].map(x=>x.value);
+  try{
+    await api(`/api/admin/users/${visUserId}/visibility`,{method:"PUT",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({hidden_apps:vals("visApp"),
+        hidden_categories:vals("visCat"), hidden_platforms:vals("visPlat"),
+        hidden_software_groups:vals("visSg")})});
+    toast("权限已保存，立即生效");
+  }catch(e){ toast(e.message); }
+}
+async function previewVisibility(){
+  try{
+    const d = await api(`/api/apps?as_user=${visUserId}`);
+    $("visPreview").textContent =
+      `该用户能看到 ${d.total_apps} 个软件 / ${d.total_files} 个安装包：` +
+      d.apps.slice(0,20).map(a=>a.app_name).join("、") + (d.total_apps>20?" …":"");
+  }catch(e){ toast(e.message); }
+}
+let logQuery = {q:"", action:""};
+async function adminLogs(){
+  const params = new URLSearchParams({limit:100, q:logQuery.q, action:logQuery.action});
+  const [login, dl, audit] = await Promise.all([
+    api("/api/admin/login-logs?limit=100" + (logQuery.q?`&q=${encodeURIComponent(logQuery.q)}`:"")),
+    api("/api/admin/download-logs?limit=100"),
+    api("/api/admin/audit-logs?" + params)]);
+  const loginRows = login.logs.map(l=>`<tr><td class="log-time">${fmtTime(l.ts)}</td><td>${esc(l.username||"")}</td>
+    <td>${esc(l.ip||"-")}${l.mac?`<br><span class="small">${esc(l.mac)}</span>`:""}</td>
+    <td>${l.success?'<span class="ok-txt">成功</span>'
+                    :'<span class="danger-txt">失败</span>'}
+        ${l.reason?`<br><span class="small">${esc(reasonTxt(l.reason))}</span>`:""}</td>
+    <td class="small">${esc(l.browser||"")}</td></tr>`).join("");
+  const dlRows = dl.logs.map(l=>`<tr><td class="log-time">${fmtTime(l.ts)}</td><td>${esc(l.username||"")}</td>
+    <td>${esc(l.ip||"-")}</td><td>${esc(l.app_name||"")}<br><span class="small">${esc(l.rel_path||"")}</span></td></tr>`).join("");
+  const auditRows = audit.logs.map(a=>`<tr><td class="log-time">${fmtTime(a.ts)}</td>
+    <td>${esc(a.actor_username||"-")}</td>
+    <td>${esc(a.action_label||a.action)}${a.target_username&&a.target_username!==a.actor_username?`<br><span class="small">对象 ${esc(a.target_username)}</span>`:""}
+        ${a.detail?`<br><span class="small">${esc(a.detail)}</span>`:""}</td>
+    <td class="small">${esc(a.ip||"-")}<br>${esc(a.browser||"")}</td></tr>`).join("");
+  const actionOpts = ['<option value="">全部操作类型</option>'].concat(
+    Object.entries(audit.actions||{}).map(([k,v])=>
+      `<option value="${k}" ${logQuery.action===k?"selected":""}>${v}</option>`)).join("");
+  return `<div class="acard"><h3>操作审计（最近 100 条）</h3>
+    <div class="form-row" style="margin-bottom:14px">
+      <input type="text" id="logSearch" placeholder="按用户筛选…" value="${esc(logQuery.q)}"
+        oninput="logQuery.q=this.value;debounceLogs()" style="flex:1;min-width:150px">
+      <select onchange="logQuery.action=this.value;renderAdmin()">${actionOpts}</select>
+    </div>
+    <div class="table-wrap"><table class="log-table">
+      <colgroup><col class="col-time"><col class="col-actor"><col><col class="col-ip"></colgroup>
+      <thead><tr><th>时间</th><th>操作者</th><th>操作</th><th>IP / 浏览器</th></tr></thead>
+      <tbody>${auditRows || '<tr><td colspan="4" class="small">暂无记录</td></tr>'}</tbody></table></div></div>
+    <div class="acard"><h3>登录日志（最近 100 条）</h3>
+    <div class="table-wrap"><table class="log-table">
+      <colgroup><col class="col-time"><col class="col-actor"><col class="col-ip"><col class="col-result"><col></colgroup>
+      <thead><tr><th>时间</th><th>用户名</th><th>IP / MAC</th><th>结果</th><th>浏览器</th></tr></thead>
+      <tbody>${loginRows || '<tr><td colspan="5" class="small">暂无记录</td></tr>'}</tbody></table></div></div>
+    <div class="acard"><h3>下载审计（最近 100 条）</h3>
+    <div class="table-wrap"><table class="log-table">
+      <colgroup><col class="col-time"><col class="col-actor"><col class="col-ip"><col></colgroup>
+      <thead><tr><th>时间</th><th>用户</th><th>IP</th><th>文件</th></tr></thead>
+      <tbody>${dlRows || '<tr><td colspan="4" class="small">暂无记录</td></tr>'}</tbody></table></div></div>`;
+}
+let logSearchTimer = null;
+function debounceLogs(){
+  clearTimeout(logSearchTimer);
+  logSearchTimer = setTimeout(async ()=>{
+    await renderAdmin();
+    const el = $("logSearch");
+    if(el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+  }, 350);
+}
+
+
+/* ---------- 1.4.0 详情 / 组 / 设置 / 版本监测 / 编辑刮削 ---------- */
+let detailData = null;
+async function openDetail(appKey){
+  $("drawerMask").classList.remove("hidden");
+  $("appDrawer").classList.remove("hidden");
+  $("appDrawerBody").innerHTML = '<div class="spinner" style="margin:40px auto"></div>';
+  try{
+    const d = await api("/api/apps/detail?app_key="+encodeURIComponent(appKey)+
+      "&platform="+encodeURIComponent(platform));
+    detailData = d;
+    const vs = d.version_status||{};
+    const vsTxt = vs.state==="update" ? `<span class="badge update">官网已有 ${esc(normVer(vs.official_version))}（库内最新 ${esc(normVer(d.library_latest_version)||"未知")}）</span>`
+      : vs.state==="latest" ? '<span class="badge official-ok">已是官网最新</span>'
+      : vs.state==="error" ? `<span class="badge">已绑定 ${esc(vs.external_id||vs.provider||"")} · 查询失败</span>`
+      : vs.state==="bound" ? `<span class="badge">已绑定 ${esc(vs.external_id||vs.provider||"")}</span>`
+      : vs.state==="platform_mismatch" ? `<span class="badge">平台错绑 ${esc(vs.provider||"")} · 请到后台版本监测一键改绑</span>`
+      : vs.state==="pending" ? '<span class="badge">版本源待确认</span>'
+      : '<span class="badge">未绑定版本源</span>';
+    const icon = d.icon_url ? `<img src="${d.icon_url}" alt="" data-name="${esc(d.app_name)}" onerror="this.outerHTML=initialAvatar(this.dataset.name)">`
+      : initialAvatar(d.app_name);
+    const platSections = d.platforms.map(sec=>{
+      const latest = sec.files.filter(f=>f.is_latest);
+      const hist = sec.files.filter(f=>!f.is_latest);
+      const show = latest.length?latest:sec.files;
+      return `<div class="plat-section ${sec.platform===platform?"cur":""}">
+        <h4>${platIcon(sec.platform)}${PLAT[sec.platform]||esc(sec.platform)}
+        ${sec.platform===platform?'<span class="badge latest">当前筛选</span>':""}
+        <span class="small">${sec.files.length} 个安装包</span></h4>
+        ${show.map(fileHtml).join("")}
+        ${latest.length&&hist.length?`<details class="history"><summary>历史版本（${hist.length}）</summary>${hist.map(fileHtml).join("")}</details>`:""}
+        ${d.is_admin?sec.files.map(f=>`<div class="form-row" style="margin-top:6px"><span class="small">${esc(f.name)}</span>
+          <button class="btn sm" onclick="editFile(${f.id})">改平台/类型/版本/拆分</button>
+          <button class="btn sm danger" onclick="deleteFileConfirm(${f.id})">删除</button></div>`).join(""):""}
+      </div>`;
+    }).join("");
+    $("appDrawerBody").innerHTML = `
+      <div class="detail-head"><div class="app-icon">${icon}</div>
+        <div class="titles"><h3 title="${esc(d.app_name)}">${esc(d.app_name)}</h3>
+        <div class="app-meta"><span class="cat-chip">${esc(d.software_category)}</span>
+        ${d.publisher?`<span>${esc(d.publisher)}</span>`:""} ${vsTxt}
+        ${(d.software_groups||[]).map(g=>`<span class="cat-chip">${esc(g.name)}</span>`).join("")}</div></div></div>
+      <h4>简介</h4><p class="detail-desc">${esc(d.description||"暂无简介")}</p>
+      ${d.is_admin && vs.state==="unbound" && !d.description
+        ? '<p class="small">尚未绑定版本源、暂无简介：点下方「刮削匹配」搜 GitHub / winget / Homebrew / Wikipedia / Bing，点选候选即可填充简介、官网等信息。</p>' : ""}
+      <dl class="kv-list">
+        <dt>是否开源</dt><dd>${esc(d.open_source||"未知")}${d.license?" · "+esc(d.license):""}</dd>
+        <dt>官网</dt><dd>${d.homepage?`<a href="${esc(d.homepage)}" target="_blank" rel="noopener">${esc(d.homepage)}</a>`:"-"}</dd>
+        <dt>源码仓库</dt><dd>${d.repo_url?`<a href="${esc(d.repo_url)}" target="_blank" rel="noopener">${esc(d.repo_url)}</a>`:"-"}</dd>
+        <dt>库内最新</dt><dd>${esc(normVer(d.library_latest_version)||"版本未知")}</dd>
+        <dt>官网最新</dt><dd>${esc(normVer(vs.official_version)||"-")}${vs.provider?" · "+esc(vs.provider)+(vs.external_id?":"+esc(vs.external_id):""):""}${vs.checked_at?" · 查于 "+fmtTime(vs.checked_at):""}${vs.error?`<br><span class="danger-txt">${esc(vs.error)}</span>`:""}</dd>
+        ${d.platforms.some(s=>s.platform==="ios")?'<dt>iOS 安装</dt><dd>IPA 需自签侧载安装</dd>':""}
+      </dl>
+      <h4>静默安装命令</h4>
+      <div class="form-row"><code style="flex:1;word-break:break-all;background:var(--surface-2);padding:8px 10px;border-radius:8px">${esc(d.silent_cmd||d.silent_cmd_default||"暂无")}</code>
+      <button class="btn sm" onclick="copyPlain(this.dataset.c)" data-c="${esc(d.silent_cmd||d.silent_cmd_default||"")}">复制命令</button></div>
+      <p class="small">默认按安装包类型生成（EXE /S、MSI /qn 等），不同软件参数可能不同；管理员可在「编辑信息」里改。</p>
+      ${d.is_admin?`<div class="admin-tools">
+        <button class="btn sm" onclick="editAppMeta()">编辑信息</button>
+        <button class="btn sm" onclick="scrapeApp()">刮削匹配</button>
+        <button class="btn sm" onclick="reidentifyApp()">重新识别</button>
+        <button class="btn sm" onclick="mergeApp()">合并到其他软件</button>
+        <button class="btn sm" onclick="restoreAppMeta()">恢复自动信息</button>
+        ${vs.state==="update"?d.platforms.map((sec,i)=>`<button class="btn sm primary updateDlBtn" ${i===0?'id="updateDlBtn"':""} data-platform="${esc(sec.platform)}" onclick="updateDownload(this)">一键下载官网新版${d.platforms.length>1?"（"+(PLAT[sec.platform]||esc(sec.platform))+"）":""}</button>`).join(""):""}
+        <button class="btn sm" onclick="shareFile()">生成分享链接</button>
+      </div>`:""}
+      <h4>全部安装包（按平台）</h4>${platSections}`;
+    resumeUpdateDownload();
+  }catch(e){ $("appDrawerBody").innerHTML = `<p class="danger-txt">${esc(e.message)}</p>`; }
+}
+function closeAppDrawer(){ $("appDrawer").classList.add("hidden"); $("drawerMask").classList.add("hidden"); }
+$("appDrawerClose").addEventListener("click", closeAppDrawer);
+$("drawerMask").addEventListener("click", closeAppDrawer);
+function showGeneric(title, html){ $("genericTitle").textContent=title;
+  $("genericBody").innerHTML=html; $("genericModal").classList.remove("hidden"); }
+function closeGeneric(){ $("genericModal").classList.add("hidden"); }
+$("genericModal").addEventListener("click", e=>{ if(e.target===$("genericModal")) closeGeneric(); });
+/* 1.6.4 bug13/14：站内确认弹窗 + 所有弹窗统一关闭（❌/点遮罩/Esc） */
+let _confirmResolve = null;
+function siteConfirm(msg, opts){
+  opts = opts || {};
+  return new Promise(resolve=>{
+    if(_confirmResolve) _confirmResolve(false);
+    _confirmResolve = resolve;
+    $("confirmTitle").textContent = opts.title || "请确认";
+    $("confirmMsg").textContent = msg;
+    const warn = $("confirmWarn");
+    warn.textContent = opts.warning || "";
+    warn.classList.toggle("hidden", !opts.warning);
+    const ok = $("confirmOk");
+    ok.textContent = opts.okText || "确定";
+    ok.className = "btn " + (opts.danger ? "danger" : "primary");
+    ok.disabled = !!opts.okDisabled;   // bug16：平台不匹配禁用开始下载
+    $("confirmModal").classList.remove("hidden");
+    setTimeout(()=>(ok.disabled ? $("confirmCancel") : ok).focus(), 40);
+  });
+}
+function settleConfirm(val){
+  $("confirmModal").classList.add("hidden");
+  if(_confirmResolve){ const r = _confirmResolve; _confirmResolve = null; r(val); }
+}
+$("confirmOk").addEventListener("click", ()=>settleConfirm(true));
+$("confirmCancel").addEventListener("click", ()=>settleConfirm(false));
+function closeModalEl(m){
+  if(!m) return;
+  if(m.id === "confirmModal"){ settleConfirm(false); return; }
+  m.classList.add("hidden");
+  if(m.id === "userModal") editingUser = null;
+}
+document.querySelectorAll(".modal").forEach(m=>{
+  m.addEventListener("click", e=>{ if(e.target === m) closeModalEl(m); });
+  m.querySelectorAll("[data-close-modal]").forEach(b=>
+    b.addEventListener("click", ()=>closeModalEl(m)));
+});
+document.addEventListener("keydown", e=>{
+  if(e.key !== "Escape") return;
+  const open = [...document.querySelectorAll(".modal:not(.hidden)")];
+  if(open.length){ closeModalEl(open[open.length-1]); return; }
+  if(!$("appDrawer").classList.contains("hidden")) closeAppDrawer();
+  else if(!$("userDrawer").classList.contains("hidden")){
+    $("userDrawer").classList.add("hidden");
+    $("drawerMask").classList.add("hidden");
+  }
+});
+function fld(id,label,val,ph){ return `<div class="field"><label>${label}</label>
+  <input type="text" id="${id}" value="${esc(val||"")}" placeholder="${esc(ph||"")}"></div>`; }
+function editAppMeta(){
+  const d = detailData; if(!d) return;
+  showGeneric("编辑软件信息", `<div class="form-grid">
+    ${fld("emName","名称",d.app_name)}${fld("emPub","厂商",d.publisher)}
+    <div class="field full"><label>简介</label><textarea id="emDesc" rows="3">${esc(d.description||"")}</textarea></div>
+    ${fld("emHome","官网",d.homepage)}${fld("emRepo","源码仓库",d.repo_url)}
+    ${fld("emLic","许可证",d.license)}${fld("emOpen","是否开源（是/否）",d.open_source)}
+    <div class="field full"><label>静默安装命令（留空用默认）</label>
+      <input type="text" id="emSilent" value="${esc(d.silent_cmd||"")}" placeholder="${esc(d.silent_cmd_default||"")}"></div>
+    ${fld("emIcon","图标 URL（可选）","") }
+    <div class="field"><label>上传图标（可选）</label><input type="file" id="emIconFile" accept="image/*"></div>
+    </div><p class="small">保存后这些字段被锁定，重扫/刮削不覆盖；「恢复自动信息」可清除。</p>
+    <div class="form-row" style="justify-content:flex-end">
+    <button class="btn" onclick="closeGeneric()">取消</button>
+    <button class="btn primary" onclick="saveAppMeta()">保存</button></div>`);
+}
+async function saveAppMeta(){
+  const body = {app_key:detailData.app_key, display_name:$("emName").value.trim(),
+    publisher:$("emPub").value.trim(), description:$("emDesc").value.trim(),
+    homepage:$("emHome").value.trim(), repo_url:$("emRepo").value.trim(),
+    license:$("emLic").value.trim(), open_source:$("emOpen").value.trim(),
+    silent_cmd:$("emSilent").value.trim(),
+    icon_url:$("emIcon").value.trim()};
+  const file = $("emIconFile").files[0];
+  if(file){ body.icon_base64 = await new Promise(res=>{ const r=new FileReader();
+    r.onload=()=>res(r.result); r.readAsDataURL(file); }); }
+  try{ await api("/api/admin/apps/meta",{method:"PUT",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(body)}); toast("已保存"); closeGeneric();
+    openDetail(detailData.app_key); load(); }
+  catch(e){ toast(e.message); }
+}
+async function restoreAppMeta(){
+  if(!await siteConfirm("清除手动编辑/刮削信息，恢复自动识别？",{title:"恢复自动信息",okText:"恢复"})) return;
+  try{ await api("/api/admin/apps/meta?app_key="+encodeURIComponent(detailData.app_key),
+    {method:"DELETE"}); toast("已恢复自动"); openDetail(detailData.app_key); load(); }
+  catch(e){ toast(e.message); }
+}
+async function reidentifyApp(){
+  try{ const r = await api("/api/admin/apps/reidentify",{method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({app_key:detailData.app_key})});
+    toast(`重新识别完成：成功 ${r.done}，失败 ${r.failed}`);
+    openDetail(detailData.app_key); load(); }
+  catch(e){ toast(e.message); }
+}
+async function scrapeApp(){
+  showGeneric("刮削匹配", '<div class="spinner" style="margin:24px auto"></div><p class="small" style="text-align:center">正在搜 GitHub / winget / Homebrew / F-Droid / Wikipedia / Bing…</p>');
+  try{
+    const d = await api("/api/admin/apps/scrape/search",{method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({app_key:detailData.app_key})});
+    window._scrapeCands = d.candidates||[];
+    showGeneric("刮削匹配（点选应用）", window._scrapeCands.length ?
+      window._scrapeCands.map((c,i)=>`<div class="cand">
+        ${c.icon_url?`<img src="${esc(c.icon_url)}" alt="">`:""}
+        <div class="cand-main"><strong>${esc(c.title||c.external_id)}</strong>
+        <span class="badge">${esc(c.provider)}</span>
+        ${c.platform_mismatch?'<span class="badge" style="color:var(--danger,#c0392b)">平台不匹配</span>':""}
+        <span class="small">置信度 ${Math.round((c.confidence||0)*100)}%</span>
+        ${c.platform_note?`<div class="small danger-txt">${esc(c.platform_note)}</div>`:""}
+        <div class="small cand-desc">${esc(c.description||"")}</div>
+        <div class="small cand-meta" title="${esc(c.external_id)}">${esc(c.external_id)}${c.latest_version?" · 最新 "+esc(c.latest_version):""}${c.license?" · "+esc(c.license):""}</div></div>
+        <button class="btn sm primary" onclick="applyScrape(${i})">应用</button></div>`).join("")
+      : '<p class="small">没搜到候选（小众/国产软件常见），可手动编辑信息或在版本监测里手动绑定仓库。</p>');
+  }catch(e){ showGeneric("刮削匹配", `<p class="danger-txt">${esc(e.message)}</p>`); }
+}
+async function applyScrape(i){
+  const cand = window._scrapeCands[i];
+  if(cand && cand.platform_mismatch
+     && !await siteConfirm(cand.platform_note+"。应用后官网版本与一键下载仍会按平台拦截，确定要绑这个源吗？",
+        {title:"平台不匹配", okText:"仍要应用", danger:true})) return;
+  try{ await api("/api/admin/apps/scrape/apply",{method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({app_key:detailData.app_key, candidate:window._scrapeCands[i]})});
+    toast("刮削已应用"); closeGeneric();
+    openDetail(detailData.app_key); load(); }
+  catch(e){ toast(e.message); }
+}
+async function mergeApp(){
+  const d = await api("/api/apps");
+  const opts = d.apps.filter(a=>a.app_key!==detailData.app_key)
+    .map(a=>`<option value="${esc(a.app_key)}">${esc(a.app_name)}</option>`).join("");
+  showGeneric("合并到其他软件", `<div class="field"><label>目标软件（本卡全部文件并入）</label>
+    <select id="mergeTo">${opts}</select></div>
+    <div class="form-row" style="justify-content:flex-end">
+    <button class="btn" onclick="closeGeneric()">取消</button>
+    <button class="btn primary" onclick="doMerge()">合并</button></div>`);
+}
+async function doMerge(){
+  try{ await api("/api/admin/apps/merge",{method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({from_key:detailData.app_key, to_key:$("mergeTo").value})});
+    toast("已合并"); closeGeneric(); closeAppDrawer(); load(); }
+  catch(e){ toast(e.message); }
+}
+function editFile(id){
+  const f = (detailData.files||[]).find(x=>x.id===id); if(!f) return;
+  const plats = Object.keys(PLAT).map(p=>`<option value="${p}" ${f.platform===p?"selected":""}>${PLAT[p]}</option>`).join("");
+  showGeneric("编辑文件 / 拆分", `<p class="small">${esc(f.rel_path)}</p><div class="form-grid">
+    <div class="field"><label>平台</label><select id="efPlat">${plats}</select></div>
+    <div class="field"><label>类型</label><select id="efType">
+      ${[["installer","安装包"],["portable","便携版"],["single","单文件"]]
+        .map(([v,t])=>`<option value="${v}" ${f.package_type===v?"selected":""}>${t}</option>`).join("")}
+    </select></div>
+    ${fld("efArch","架构",f.arch)}${fld("efVer","版本",f.version)}
+    ${fld("efName","拆分到新软件名（留空不拆）","")}
+    </div><div class="form-row" style="justify-content:flex-end">
+    <button class="btn" onclick="closeGeneric()">取消</button>
+    <button class="btn primary" onclick="saveFile(${id})">保存</button></div>`);
+}
+async function saveFile(id){
+  try{ await api(`/api/admin/files/${id}`,{method:"PUT",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({platform:$("efPlat").value, arch:$("efArch").value.trim(),
+      version:$("efVer").value.trim(), app_name:$("efName").value.trim()})});
+    toast("已保存"); closeGeneric(); openDetail(detailData.app_key); load(); }
+  catch(e){ toast(e.message); }
+}
+
+/* ----- 后台：用户组 / 软件组 ----- */
+async function adminUserGroups(){
+  const d = await api("/api/admin/user-groups");
+  const sg = await api("/api/admin/software-groups");
+  const rows = d.groups.map(g=>`<tr><td><strong>${esc(g.name)}</strong><br><span class="small">${esc(g.remark||"")}</span></td>
+    <td>${g.member_ids.length} 人</td>
+    <td class="small">隐藏软件 ${g.hidden.app.length} · 软件组 ${g.hidden.software_group.length} · 类别 ${g.hidden.category.length} · 平台 ${g.hidden.platform.length}</td>
+    <td><div class="row-actions">
+      <button class="btn sm" onclick='editUserGroup(${JSON.stringify(g).replace(/'/g,"&#39;")})'>编辑</button>
+      <button class="btn sm danger" onclick="deleteUserGroup(${g.id})">删除</button></div></td></tr>`).join("");
+  window._ugUsers = d.users; window._sgList = sg.groups;
+  return `<div class="acard"><h3>用户组</h3>
+    <p class="small">组内成员继承组的隐藏规则；用户可属多组。命中任意一条隐藏规则即隐藏。</p>
+    <div class="form-row" style="margin-bottom:14px"><button class="btn primary" onclick="editUserGroup(null)">＋ 新建用户组</button></div>
+    <div class="table-wrap"><table><thead><tr><th>组名</th><th>成员</th><th>隐藏规则</th><th>操作</th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="4" class="small">暂无用户组</td></tr>'}</tbody></table></div></div>`;
+}
+async function editUserGroup(g){
+  const appsD = await api("/api/apps");
+  const hidden = g?g.hidden:{app:[],category:[],platform:[],software_group:[]};
+  const memberChecks = (window._ugUsers||[]).map(u=>`<label><input type="checkbox" class="ugMember" value="${u.id}" ${g&&g.member_ids.includes(u.id)?"checked":""}><span>${esc(u.username)}</span></label>`).join("");
+  const appChecks = appsD.apps.map(a=>`<label><input type="checkbox" class="ugApp" value="${esc(a.app_key)}" ${hidden.app.includes(a.app_key)?"checked":""}><span>${esc(a.app_name)}</span></label>`).join("");
+  const sgChecks = (window._sgList||[]).map(s=>`<label><input type="checkbox" class="ugSg" value="${s.id}" ${hidden.software_group.includes(String(s.id))?"checked":""}><span>${esc(s.name)}</span></label>`).join("");
+  const platChecks = Object.keys(PLAT).map(p=>`<label><input type="checkbox" class="ugPlat" value="${p}" ${hidden.platform.includes(p)?"checked":""}>${platIcon(p)}<span>${PLAT[p]}</span></label>`).join("");
+  window._editUgId = g?g.id:null;
+  showGeneric(g?"编辑用户组":"新建用户组", `<div class="form-grid">
+    ${fld("ugName","组名",g?g.name:"")}${fld("ugRemark","备注",g?g.remark:"")}</div>
+    <h4>成员</h4><div class="checklist">${memberChecks||'<span class="small">暂无用户</span>'}</div>
+    <h4>隐藏软件组</h4><div class="checklist">${sgChecks||'<span class="small">暂无软件组，先到软件组页建</span>'}</div>
+    <h4>隐藏软件</h4><div class="checklist">${appChecks}</div>
+    <h4>隐藏平台</h4><div class="checklist">${platChecks}</div>
+    <div class="form-row" style="justify-content:flex-end;margin-top:14px">
+    <button class="btn" onclick="closeGeneric()">取消</button>
+    <button class="btn primary" onclick="saveUserGroup()">保存</button></div>`);
+}
+async function saveUserGroup(){
+  const vals = c=>[...document.querySelectorAll("."+c+":checked")].map(x=>x.value);
+  const body = {name:$("ugName").value.trim(), remark:$("ugRemark").value.trim(),
+    member_ids:vals("ugMember").map(Number), hidden_apps:vals("ugApp"),
+    hidden_software_groups:vals("ugSg"), hidden_platforms:vals("ugPlat"),
+    hidden_categories:[]};
+  try{
+    if(window._editUgId) await api(`/api/admin/user-groups/${window._editUgId}`,
+      {method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    else await api("/api/admin/user-groups",{method:"POST",
+      headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    toast("已保存"); closeGeneric(); renderAdmin();
+  }catch(e){ toast(e.message); }
+}
+async function deleteUserGroup(id){
+  if(!await siteConfirm("删除该用户组？成员与组规则一并删除。",{title:"删除用户组",okText:"删除",danger:true})) return;
+  try{ await api(`/api/admin/user-groups/${id}`,{method:"DELETE"}); renderAdmin(); }
+  catch(e){ toast(e.message); }
+}
+async function adminSoftwareGroups(){
+  const d = await api("/api/admin/software-groups");
+  window._sgApps = d.apps;
+  const nameOf = k=>(d.apps.find(a=>a.app_key===k)||{}).app_name||k;
+  const rows = d.groups.map(g=>`<tr><td><strong>${esc(g.name)}</strong><br><span class="small">${esc(g.remark||"")}</span></td>
+    <td>${g.app_keys.length} 个软件</td>
+    <td class="small">${esc(g.app_keys.slice(0,8).map(nameOf).join("、"))}${g.app_keys.length>8?" …":""}</td>
+    <td><div class="row-actions">
+      <button class="btn sm" onclick='editSoftwareGroup(${JSON.stringify(g).replace(/'/g,"&#39;")})'>编辑</button>
+      <button class="btn sm danger" onclick="deleteSoftwareGroup(${g.id})">删除</button></div></td></tr>`).join("");
+  return `<div class="acard"><h3>软件组</h3>
+    <p class="small">把软件打包成组（如代理工具），在用户组/用户权限里整组隐藏；组内新增软件自动受已有规则约束。</p>
+    <div class="form-row" style="margin-bottom:14px"><button class="btn primary" onclick="editSoftwareGroup(null)">＋ 新建软件组</button></div>
+    <div class="table-wrap"><table><thead><tr><th>组名</th><th>软件数</th><th>包含</th><th>操作</th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="4" class="small">暂无软件组</td></tr>'}</tbody></table></div></div>`;
+}
+function editSoftwareGroup(g){
+  window._editSgId = g?g.id:null;
+  const checks = (window._sgApps||[]).map(a=>`<label data-name="${esc(a.app_name.toLowerCase())}">
+    <input type="checkbox" class="sgApp" value="${esc(a.app_key)}" ${g&&g.app_keys.includes(a.app_key)?"checked":""}>
+    <span>${esc(a.app_name)}</span></label>`).join("");
+  const cats = ["浏览器","下载工具","通讯社交","办公","影音娱乐","视频编辑","图像设计","输入法","解压缩","系统工具","终端与远程","网络工具","安全防护","开发工具","驱动","其他"]
+    .map(c=>`<option value="${c}">${c}</option>`).join("");
+  showGeneric(g?"编辑软件组":"新建软件组", `<div class="form-grid">
+    ${fld("sgName","组名",g?g.name:"")}${fld("sgRemark","备注",g?g.remark:"")}
+    <div class="field"><label>按类别一键加入（可选）</label>
+    <select id="sgCat"><option value="">不按类别</option>${cats}</select></div></div>
+    <h4>包含软件</h4>
+    <input type="text" placeholder="搜索软件名…" style="margin-bottom:10px;width:280px;max-width:100%;padding:9px 13px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);color:var(--text)"
+      oninput="document.querySelectorAll('.sgApp').forEach(x=>x.closest('label').style.display=x.closest('label').dataset.name.includes(this.value.trim().toLowerCase())?'':'none')">
+    <div class="checklist">${checks}</div>
+    <div class="form-row" style="justify-content:flex-end;margin-top:14px">
+    <button class="btn" onclick="closeGeneric()">取消</button>
+    <button class="btn primary" onclick="saveSoftwareGroup()">保存</button></div>`);
+}
+async function saveSoftwareGroup(){
+  const body = {name:$("sgName").value.trim(), remark:$("sgRemark").value.trim(),
+    app_keys:[...document.querySelectorAll(".sgApp:checked")].map(x=>x.value),
+    category:$("sgCat").value};
+  try{
+    if(window._editSgId) await api(`/api/admin/software-groups/${window._editSgId}`,
+      {method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    else await api("/api/admin/software-groups",{method:"POST",
+      headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    toast("已保存"); closeGeneric(); renderAdmin();
+  }catch(e){ toast(e.message); }
+}
+async function deleteSoftwareGroup(id){
+  if(!await siteConfirm("删除该软件组？相关隐藏规则一并删除。",{title:"删除软件组",okText:"删除",danger:true})) return;
+  try{ await api(`/api/admin/software-groups/${id}`,{method:"DELETE"}); renderAdmin(); }
+  catch(e){ toast(e.message); }
+}
+async function effectivePreview(){
+  try{
+    const d = await api(`/api/admin/users/${visUserId}/effective-visibility`);
+    const hidden = d.apps.filter(a=>!a.visible);
+    showGeneric("有效权限预览", `<p class="small">${esc(d.user.username)} 可见 ${d.visible_count} 个、隐藏 ${d.hidden_count} 个软件。</p>` +
+      (hidden.length?`<div class="table-wrap"><table><thead><tr><th>隐藏软件</th><th>原因</th></tr></thead><tbody>${
+        hidden.map(a=>`<tr><td>${esc(a.app_name)}</td><td class="small">${esc(a.reasons.join("；"))}</td></tr>`).join("")}</tbody></table></div>`
+        :'<p class="small">没有被隐藏的软件。</p>'));
+  }catch(e){ toast(e.message); }
+}
+
+/* ----- 后台：来源设置 ----- */
+async function adminSettings(){
+  const d = await api("/api/admin/settings");
+  const s = d.settings; window._settings = s;
+  const f = (id,label,val,ph,type)=>`<div class="field"><label>${label}</label>
+    <input type="${type||"text"}" id="${id}" value="${esc(val||"")}" placeholder="${esc(ph||"")}"></div>`;
+  return `<div class="acard"><h3>来源设置（仅管理员）</h3>
+    <p class="small">保存后立即生效，不用改 .env、不用重启。密码只写不回显，留空=不改。当前来源：${esc(d.current_source)}</p>
+    <div class="form-grid">
+    <div class="field"><label>来源类型</label><select id="stType">
+      <option value="smb" ${s.source_type==="smb"?"selected":""}>SMB 直连</option>
+      <option value="local" ${s.source_type==="local"?"selected":""}>本地目录</option>
+      <option value="openlist" ${s.source_type==="openlist"?"selected":""}>OpenList</option></select></div>
+    ${f("stInterval","定时扫描间隔（分钟，0=只手动）",s.scan_interval_minutes)}
+    </div>
+    <h4>SMB</h4><div class="form-grid">
+    <div class="field full"><label>粘贴完整 UNC 路径自动拆分</label>
+      <input type="text" id="stUnc" placeholder="\\\\192.168.1.10\\共享名\\子路径"></div>
+    ${f("stHost","主机",s.smb_host)}${f("stShare","共享名",s.smb_share)}
+    ${f("stSub","子路径",s.smb_subpath)}${f("stPort","端口",s.smb_port||"445")}
+    ${f("stUser","用户名",s.smb_username)}
+    ${f("stPass","密码"+(s.smb_password_set?"（已设置，留空不改）":""),"","","password")}
+    ${f("stDomain","域（可选）",s.smb_domain)}
+    <div class="field"><label>加密</label><select id="stEncrypt">
+      <option value="false" ${s.smb_encrypt!=="true"?"selected":""}>关</option>
+      <option value="true" ${s.smb_encrypt==="true"?"selected":""}>开</option></select></div>
+    ${f("stPrefix","复制路径前缀（可选）",s.smb_public_prefix)}
+    </div>
+    <h4>本地目录</h4><div class="form-grid">
+    ${f("stLocal","容器内目录（Compose 挂载点）",s.local_path||"/installers")}
+    </div>
+    <h4>OpenList</h4><div class="form-grid">
+    ${f("stOlUrl","地址",s.openlist_url,"http://192.168.1.20:5244")}
+    ${f("stOlRoot","根路径",s.openlist_root||"/")}
+    ${f("stOlUser","用户名",s.openlist_username)}
+    ${f("stOlPass","密码"+(s.openlist_password_set?"（已设置，留空不改）":""),"","","password")}
+    ${f("stOlToken","Token（与账号二选一）"+(s.openlist_token_set?"（已设置）":""),"","","password")}
+    </div>
+    <h4>会话安全</h4><div class="form-grid">
+    ${f("stIdle","无操作自动退出（分钟，0=关闭，如 60）",s.session_idle_timeout_minutes||"0")}
+    </div>
+    <h4>一键更新下载</h4><div class="form-grid">
+    ${f("stFallback","备选目录（SMB 只读时落本地，容器内可写路径，可选）",s.update_fallback_dir,"如 /data/downloads")}
+    </div>
+    <h4>扫描</h4><div class="form-grid">
+    ${f("stExclude","排除目录关键词（逗号分隔）",s.scan_exclude_keywords)}
+    ${f("stDepth","最大深度（0=不限）",s.scan_max_depth||"0")}
+    </div>
+    <div class="form-row" style="margin-top:16px">
+      <button class="btn" onclick="testSettings()">测试连接</button>
+      <button class="btn primary" onclick="saveSettings(false)">保存</button>
+      <button class="btn primary" onclick="saveSettings(true)">保存并重新扫描</button>
+      <span class="small" id="stResult"></span>
+    </div></div>`;
+}
+function settingsBody(){
+  return {source_type:$("stType").value, unc:$("stUnc").value.trim(),
+    smb_host:$("stHost").value.trim(), smb_share:$("stShare").value.trim(),
+    smb_subpath:$("stSub").value.trim(), smb_port:$("stPort").value.trim(),
+    smb_username:$("stUser").value.trim(), smb_password:$("stPass").value,
+    smb_domain:$("stDomain").value.trim(), smb_encrypt:$("stEncrypt").value,
+    smb_public_prefix:$("stPrefix").value.trim(), local_path:$("stLocal").value.trim(),
+    openlist_url:$("stOlUrl").value.trim(), openlist_root:$("stOlRoot").value.trim(),
+    openlist_username:$("stOlUser").value.trim(), openlist_password:$("stOlPass").value,
+    openlist_token:$("stOlToken").value,
+    scan_exclude_keywords:$("stExclude").value.trim(),
+    scan_max_depth:$("stDepth").value.trim(),
+    scan_interval_minutes:$("stInterval").value.trim(),
+    session_idle_timeout_minutes:$("stIdle").value.trim(),
+    update_fallback_dir:$("stFallback").value.trim()};
+}
+async function testSettings(){
+  $("stResult").textContent = "测试中…";
+  try{ const r = await api("/api/admin/settings/test",{method:"POST",
+    headers:{"Content-Type":"application/json"},body:JSON.stringify(settingsBody())});
+    $("stResult").textContent = r.message; }
+  catch(e){ $("stResult").textContent = e.message; }
+}
+async function saveSettings(rescan){
+  try{ const r = await api("/api/admin/settings",{method:"PUT",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({...settingsBody(), rescan})});
+    toast("设置已保存，来源："+r.source+(rescan?"，已开始扫描":"")); renderAdmin(); }
+  catch(e){ toast(e.message); }
+}
+
+/* ----- 后台：版本监测 ----- */
+async function adminVersions(){
+  const d = await api("/api/admin/version-sources");
+  const rows = d.apps.map(a=>{
+    const b = a.binding||{};
+    const state = b.platform_mismatch
+      ? `<span class="danger-txt">平台错绑</span>${b.latest_version?`<br><span class="small">官网 ${esc(normVer(b.latest_version))} 为别平台版本，不计更新</span>`:""}`
+      : b.provider ? (b.status==="error"?`<span class="danger-txt">查询失败</span>`
+      : b.latest_version?`官网 ${esc(normVer(b.latest_version))}`:"已绑定")
+      : b.status==="pending"?"待确认候选":"未绑定";
+    const cands = (a.candidates||[]).map((c,i)=>
+      `<button class="btn sm" onclick='bindCandidate(${JSON.stringify(a.app_key)},${JSON.stringify(c).replace(/'/g,"&#39;")})'>${esc(c.provider)}:${esc(c.external_id)} (${Math.round((c.confidence||0)*100)}%)${c.platform_mismatch?" · 平台不匹配":""}</button>`).join(" ");
+    return `<tr><td><strong>${esc(a.app_name)}</strong><br><span class="small">${esc(a.publisher||"")} · ${a.platforms.map(p=>PLAT[p]||p).join("/")}</span></td>
+      <td>${esc(normVer(a.library_latest_version)||"未知")}</td>
+      <td>${state}${b.provider?`<br><span class="small">${esc(b.provider)}:${esc(b.external_id)}</span>`:""}
+      ${b.checked_at?`<br><span class="small">查于 ${fmtTime(b.checked_at)}</span>`:""}
+      ${b.error?`<br><span class="small danger-txt">${esc(b.error)}</span>`:""}
+      ${cands?`<br>${cands}`:""}</td>
+      <td><div class="row-actions">
+        ${b.platform_mismatch?`<button class="btn sm primary" onclick='fixPlatformMismatch(${JSON.stringify(a.app_key)})'>一键改绑</button>`:""}
+        <button class="btn sm" onclick='bindVersion(${JSON.stringify(a.app_key)},${JSON.stringify(a.app_name)})'>绑定/改绑</button>
+        ${b.provider?`<button class="btn sm" onclick='refreshVersion(${JSON.stringify(a.app_key)})'>立即刷新</button>
+        <button class="btn sm danger" onclick='unbindVersion(${JSON.stringify(a.app_key)})'>解绑</button>`:""}
+      </div></td></tr>`;
+  }).join("");
+  const rl = d.github_rate_limit||{};
+  const rlTxt = rl.error ? `GitHub 限额查询失败：${esc(rl.error)}`
+    : rl.limit!=null ? `GitHub API 限额：剩余 ${rl.remaining}/${rl.limit} 次/小时${rl.reset_text?"，"+esc(rl.reset_text)+" 恢复":""}（${rl.authenticated?"已用 token":"未用 token，60 次/小时"}）`
+    : "";
+  return `<div class="acard"><h3>版本监测</h3>
+    <p class="small">自动查询官网最新版（GitHub / winget / Homebrew / F-Droid）。高置信度自动绑定，拿不准的列候选点选。只外发软件名/包名。</p>
+    <div class="form-grid">
+      <div class="field"><label>总开关</label><select id="vcEnabled">
+        <option value="1" ${d.enabled?"selected":""}>开</option>
+        <option value="0" ${!d.enabled?"selected":""}>关（纯离线）</option></select></div>
+      ${fld("vcProxy","代理（可选，如 http://127.0.0.1:7890）",d.proxy)}
+      ${fld("vcHours","查询间隔（小时）",d.interval_hours)}
+      <div class="field"><label>GitHub token（${d.github_token_set?"已设置，留空不改":"未设置"}）</label>
+        <input type="password" id="vcGithubToken" autocomplete="off"
+          placeholder="${d.github_token_set?"已设置（不回显）":"粘贴 github_pat_… 提升限额到 5000 次/小时"}"></div>
+    </div>
+    <p class="small">token 只需公开仓库只读权限，保存后不回显；不填则 GitHub 限额 60 次/小时，自动匹配全部容易耗光。${rlTxt?"<br>"+rlTxt:""}
+    ${d.github_token_set?'<button class="btn sm danger" onclick="clearGithubToken()">清除 token</button>':""}</p>
+    <div class="form-row" style="margin:12px 0">
+      <button class="btn primary" onclick="saveVersionCfg()">保存配置</button>
+      <button class="btn" id="autoMatchBtn" onclick="autoMatch()">自动匹配全部未绑定</button>
+      ${d.platform_mismatch_count?`<button class="btn" id="fixMismatchBtn" onclick="fixPlatformMismatch()">批量修复平台错绑（${d.platform_mismatch_count}）</button>`:""}
+      <button class="btn hidden" id="autoMatchCancel" onclick="cancelAutoMatch()">取消匹配</button>
+      <button class="btn" onclick="refreshAllVersions()">立即刷新全部</button>
+      <span class="small" id="vcResult"></span></div>
+    <div id="autoMatchProg"></div>
+    <div class="table-wrap"><table><thead><tr><th>软件</th><th>库内最新</th><th>官网/绑定</th><th>操作</th></tr></thead>
+    <tbody>${rows}</tbody></table></div></div>`;
+}
+async function saveVersionCfg(){
+  const body = {version_check_enabled:$("vcEnabled").value,
+    version_check_proxy:$("vcProxy").value.trim(),
+    version_check_interval_hours:$("vcHours").value.trim()};
+  const tok = $("vcGithubToken").value.trim();
+  if(tok) body.github_token = tok;   // 留空=不改
+  try{ await api("/api/admin/settings",{method:"PUT",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(body)});
+    toast(tok?"已保存，GitHub token 已设置":"已保存"); renderAdmin();
+  }catch(e){ toast(e.message); }
+}
+async function clearGithubToken(){
+  if(!await siteConfirm("清除已保存的 GitHub token？清除后限额回到 60 次/小时。",{title:"清除 GitHub token",okText:"清除",danger:true})) return;
+  try{ await api("/api/admin/settings",{method:"PUT",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({github_token_clear:"1"})});
+    toast("token 已清除"); renderAdmin(); }catch(e){ toast(e.message); }
+}
+/* 1.6.3：自动匹配后台任务——进度条/当前软件/可取消/切页不中断/汇总 */
+let autoMatchTimer = null;
+function renderAutoMatch(st){
+  const box = $("autoMatchProg"), btn = $("autoMatchBtn"),
+        cancel = $("autoMatchCancel"), res = $("vcResult");
+  if(!box) return;
+  if(btn) btn.disabled = !!st.running;
+  const fixBtn = $("fixMismatchBtn"); if(fixBtn) fixBtn.disabled = !!st.running;
+  if(cancel) cancel.classList.toggle("hidden", !st.running);
+  if(st.running){
+    const pct = st.total ? Math.round(st.done/st.total*100) : 0;
+    box.innerHTML = `<div class="prog-bar"><i style="width:${pct}%"></i></div>
+      <p class="small">${st.mode==="fix_mismatch"?"修复平台错绑中":"自动匹配中"} ${st.done}/${st.total}（${pct}%）`
+      + `${st.current?" · 正在查 "+esc(st.current):""}`
+      + ` · 已新绑 ${st.bound}，待确认 ${st.pending}，未找到 ${st.not_found}`
+      + `${st.failed?"，失败 "+st.failed:""}`
+      + `${st.warning?"<br>"+esc(st.warning):""}</p>`;
+    if(res) res.textContent = "";
+  }else if(st.finished_at){
+    box.innerHTML = "";
+    if(res) res.textContent =
+      (st.cancelled ? `已取消（${st.done}/${st.total}）：`
+       : st.rate_limited ? `已停批（${st.done}/${st.total}）：${st.error||"GitHub 限额已用完"}；`
+       : st.error ? `自动匹配失败：${st.error}；` : "完成：")
+      + `新绑 ${st.bound}，待确认 ${st.pending}，未找到 ${st.not_found}`
+      + (st.failed?`，失败 ${st.failed}`:"");
+  }
+}
+async function pollAutoMatch(){
+  try{
+    const st = await api("/api/admin/version-sources/auto-match/status");
+    renderAutoMatch(st);
+    if(st.running){ autoMatchTimer = setTimeout(pollAutoMatch, 1000); }
+    else if(st.finished_at && adminTab==="versions"
+            && !$("adminView").classList.contains("hidden")){
+      setTimeout(()=>{ if(adminTab==="versions") renderAdmin(); }, 1500);
+    }
+  }catch(e){ /* 切页/登出时静默，后台任务不受影响 */ }
+}
+function resumeAutoMatch(){
+  clearTimeout(autoMatchTimer);
+  api("/api/admin/version-sources/auto-match/status")
+    .then(st=>{ renderAutoMatch(st);
+      if(st.running) autoMatchTimer = setTimeout(pollAutoMatch, 1000); })
+    .catch(()=>{});
+}
+async function autoMatch(){
+  try{
+    const r = await api("/api/admin/version-sources/auto-match",{method:"POST",
+      headers:{"Content-Type":"application/json"},body:"{}"});
+    if(r.status==="already_running") toast("自动匹配已在后台进行");
+    renderAutoMatch(r.state||{running:true,done:0,total:0,bound:0,pending:0,
+                              not_found:0,failed:0});
+    clearTimeout(autoMatchTimer);
+    autoMatchTimer = setTimeout(pollAutoMatch, 600);
+  }catch(e){ const res=$("vcResult"); if(res) res.textContent = e.message; }
+}
+async function fixPlatformMismatch(k){
+  if(!await siteConfirm(k
+      ? "按库内平台重新匹配版本源？找到对平台高置信源自动改绑，找不到先解掉错绑转待确认。"
+      : "批量修复全部平台错绑？逐个按库内平台重新匹配，找到对平台高置信源自动改绑，找不到先解掉错绑转待确认。",
+      {title:"修复平台错绑", okText:"开始修复"})) return;
+  try{
+    const r = await api("/api/admin/version-sources/fix-platform-mismatch",
+      {method:"POST", headers:{"Content-Type":"application/json"},
+       body:JSON.stringify(k?{app_key:k}:{})});
+    if(r.status==="already_running") toast("已有匹配任务在后台进行");
+    renderAutoMatch(r.state||{running:true,done:0,total:0,bound:0,pending:0,
+                              not_found:0,failed:0,mode:"fix_mismatch"});
+    clearTimeout(autoMatchTimer);
+    autoMatchTimer = setTimeout(pollAutoMatch, 600);
+  }catch(e){ const res=$("vcResult"); if(res) res.textContent = e.message; }
+}
+async function cancelAutoMatch(){
+  try{ await api("/api/admin/version-sources/auto-match/cancel",
+    {method:"POST"}); toast("已请求取消，当前软件查完即停"); }
+  catch(e){ toast(e.message); }
+}
+async function refreshAllVersions(){
+  try{ await api("/api/admin/version-sources/refresh",{method:"POST",
+    headers:{"Content-Type":"application/json"},body:"{}"});
+    toast("已开始后台刷新"); }catch(e){ toast(e.message); }
+}
+async function refreshVersion(k){
+  try{ const r = await api("/api/admin/version-sources/refresh",{method:"POST",
+    headers:{"Content-Type":"application/json"},body:JSON.stringify({app_key:k})});
+    const one = (r.results||[])[0]||{};
+    toast(one.status==="error" ? (one.error||"查询失败") : "刷新完成");
+    renderAdmin(); }catch(e){ toast(e.message); }
+}
+async function unbindVersion(k){
+  try{ await api("/api/admin/version-sources?app_key="+encodeURIComponent(k),
+    {method:"DELETE"}); renderAdmin(); }catch(e){ toast(e.message); }
+}
+async function bindCandidate(k, c){
+  try{ await api("/api/admin/apps/scrape/apply",{method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({app_key:k, candidate:c})});
+    toast("已绑定"); renderAdmin(); }catch(e){ toast(e.message); }
+}
+function bindVersion(k, name){
+  window._bindKey = k;
+  showGeneric("绑定版本源 · "+name, `<div class="form-grid">
+    <div class="field"><label>来源</label><select id="bvProvider">
+      <option value="github">GitHub Releases</option><option value="winget">winget</option>
+      <option value="homebrew">Homebrew Cask</option><option value="fdroid">F-Droid</option></select></div>
+    ${fld("bvId","标识（owner/repo、Publisher.Name、cask名、包名）","")}
+    <div class="field full"><label>或直接填 GitHub 仓库地址</label>
+      <input type="text" id="bvRepo" placeholder="https://github.com/owner/repo"></div></div>
+    <div class="form-row" style="justify-content:flex-end">
+    <button class="btn" onclick="closeGeneric()">取消</button>
+    <button class="btn primary" onclick="doBindVersion()">绑定并查询</button></div>`);
+}
+async function doBindVersion(){
+  try{ await api("/api/admin/version-sources",{method:"PUT",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({app_key:window._bindKey, provider:$("bvProvider").value,
+      external_id:$("bvId").value.trim(), repo_url:$("bvRepo").value.trim()})});
+    toast("已绑定"); closeGeneric(); renderAdmin(); }
+  catch(e){ toast(e.message); }
+}
+
+/* ---------- 1.6.0：后台扫描/清理/分享/一键更新 ---------- */
+async function copyPlain(text){
+  try{ await navigator.clipboard.writeText(text); }
+  catch(e){ const ta=document.createElement("textarea"); ta.value=text;
+    document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
+  toast("已复制");
+}
+async function adminRescan(btn){
+  btn.disabled = true;
+  try{ await api("/api/scan",{method:"POST"}); toast("已开始扫描");
+    setTimeout(renderAdmin, 1000); }
+  catch(e){ toast(e.message); btn.disabled=false; }
+}
+let cleanupFiles = {};  // id -> {name,size,rel_path}，供删除确认弹窗
+async function adminCleanup(){
+  const d = await api("/api/admin/cleanup");
+  cleanupFiles = {};
+  const reg = f=>{ cleanupFiles[f.id] = f;
+    return `<label style="display:block"><input type="checkbox" class="cleanup-check" value="${f.id}">`; };
+  const rows = (d.suggestions||[]).map(x=>`<tr><td><strong>${esc(x.app_name)}</strong>
+    <br><span class="small">共 ${x.total_files} 包 · ${fmtSize(x.total_size)}</span></td>
+    <td>${x.old_files.map(f=>`${reg(f)}${esc(normVer(f.version)||"未知")} ${PLAT[f.platform]||esc(f.platform)}${f.arch?" "+esc(f.arch):""} · ${fmtSize(f.size)}</label><span class="small">${esc(f.rel_path)}</span>`).join("<br>")}</td>
+    <td>${fmtSize(x.reclaimable_size)}</td></tr>`).join("");
+  const dups = (d.duplicates||[]).map(x=>`<tr><td class="small">${esc(x.sha256.slice(0,16))}…</td>
+    <td>${x.files.map(f=>`${reg({...f,size:x.size})}${esc(f.app_name)} · ${esc(f.rel_path)}</label>`).join("<br>")}</td>
+    <td>${fmtSize(x.wasted_size)}</td></tr>`).join("");
+  return `<div class="acard"><h3>清理建议（勾选后批量真删除）</h3>
+    <p class="small">${esc(d.note||"")} 旧版本可回收约 <strong>${fmtSize(d.reclaimable_size||0)}</strong>。
+    ${d.hash&&d.hash.running?`SHA256 后台计算中 ${d.hash.done}/${d.hash.total}…`:""}</p>
+    <div class="form-row" style="margin-bottom:12px">
+      <button class="btn sm danger" onclick="deleteCleanupChecked()">删除勾选文件</button>
+      <span class="small">真删除原文件、不可恢复，需二级确认</span></div>
+    <div class="table-wrap"><table><thead><tr><th>软件</th><th>可删旧版本（勾选）</th><th>可回收</th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="3" class="small">没有多版本旧包</td></tr>'}</tbody></table></div></div>
+    <div class="acard"><h3>重复文件（同 SHA256，勾选可删）</h3>
+    <div class="table-wrap"><table><thead><tr><th>哈希</th><th>文件</th><th>浪费空间</th></tr></thead>
+    <tbody>${dups||'<tr><td colspan="3" class="small">暂无重复（哈希还在后台计算时稍后再看）</td></tr>'}</tbody></table></div></div>`;
+}
+function deleteCleanupChecked(){
+  const ids = [...document.querySelectorAll(".cleanup-check:checked")]
+    .map(el=>+el.value);
+  if(!ids.length){ toast("先勾选要删除的文件"); return; }
+  deleteFilesConfirm(ids.map(id=>cleanupFiles[id]).filter(Boolean),
+                     ()=>renderAdmin());
+}
+/* 删除二级确认：第一步看清单，第二步再点确认才调 API（confirm=true） */
+function deleteFileConfirm(id){
+  const f = (detailData.files||[]).find(x=>x.id===id);
+  if(!f){ toast("文件信息不存在，请刷新"); return; }
+  deleteFilesConfirm([f], ()=>{ openDetail(detailData.app_key); load(); });
+}
+function deleteSourceLabel(){
+  return window._sourceType==="smb" ? "SMB 共享"
+    : window._sourceType==="openlist" ? "OpenList"
+    : window._sourceType==="local" ? "本地目录" : "共享目录";
+}
+function deleteFilesConfirm(files, onDone){
+  const total = files.reduce((a,f)=>a+(f.size||0),0);
+  const list = files.map(f=>`<div>${esc(f.name||f.rel_path)}
+    <span class="small">${fmtSize(f.size||0)}</span><br>
+    <span class="small">${esc(f.rel_path||"")}</span></div>`).join("");
+  showGeneric("删除安装包", `
+    <p class="danger-txt">将永久删除 ${deleteSourceLabel()}上的原文件，删除后无法恢复。</p>
+    <div class="del-list">${list}</div>
+    ${files.length>1?`<p class="small">共 ${files.length} 个文件，约 ${fmtSize(total)}。</p>`:""}
+    <div class="form-row" style="justify-content:flex-end">
+      <button class="btn" onclick="closeGeneric()">取消</button>
+      <button class="btn primary" onclick="deleteFilesStep2()">继续删除</button>
+    </div>`);
+  window._delPending = {files, onDone};
+}
+function deleteFilesStep2(){
+  const {files} = window._delPending || {files:[]};
+  const total = files.reduce((a,f)=>a+(f.size||0),0);
+  const what = files.length===1
+    ? esc(files[0].name||files[0].rel_path||"该文件")
+    : `这 ${files.length} 个文件（约 ${fmtSize(total)}）`;
+  showGeneric("确认删除？", `
+    <p class="danger-txt">将永久删除 ${what}，删除后无法恢复。</p>
+    <div class="form-row" style="justify-content:flex-end">
+      <button class="btn" onclick="closeGeneric()">取消</button>
+      <button class="btn danger" onclick="doDeleteFiles()">永久删除</button>
+    </div>`);
+}
+async function doDeleteFiles(){
+  const {files, onDone} = window._delPending || {files:[]};
+  try{
+    const r = await api("/api/admin/files/delete",{method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({file_ids:files.map(f=>f.id), confirm:true})});
+    closeGeneric();
+    let msg = `已删除 ${r.deleted.length} 个，释放 ${fmtSize(r.freed_size||0)}`;
+    if(r.failed && r.failed.length)
+      msg += `；${r.failed.length} 个失败：${r.failed[0].error}`;
+    toast(msg);
+    if(onDone) onDone();
+  }catch(e){ toast(e.message); }
+}
+async function adminShares(){
+  const d = await api("/api/admin/share-links");
+  const stateTxt = {active:"有效",revoked:"已撤销",expired:"已过期",exhausted:"次数用完"};
+  const rows = (d.links||[]).map(l=>`<tr><td>#${l.id}</td>
+    <td>${esc(l.app_name||"")} · ${esc(l.file_name||"")}<br><span class="small">${esc(l.rel_path||"")}</span></td>
+    <td>${stateTxt[l.state]||esc(l.state)}<br><span class="small">到期 ${fmtTime(l.expires_at)}</span></td>
+    <td>${l.download_count}${l.max_downloads?" / "+l.max_downloads:""}</td>
+    <td class="small">${esc(l.created_by_name||"")}<br>${fmtTime(l.created_at)}${l.last_ip?"<br>最近 "+esc(l.last_ip):""}</td>
+    <td>${l.state==="active"?`<button class="btn sm danger" onclick="revokeShare(${l.id})">撤销</button>`:""}</td></tr>`).join("");
+  return `<div class="acard"><h3>免登录分享链接</h3>
+    <p class="small">在软件详情里点「生成分享链接」创建；链接只显示一次，过期/限次/撤销后失效，下载记审计。</p>
+    <div class="table-wrap"><table><thead><tr><th>#</th><th>文件</th><th>状态</th><th>下载</th><th>创建</th><th>操作</th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="6" class="small">暂无分享链接</td></tr>'}</tbody></table></div></div>`;
+}
+async function revokeShare(id){
+  if(!await siteConfirm("撤销该分享链接？撤销后该链接立即失效。",{title:"撤销分享链接",okText:"撤销",danger:true})) return;
+  try{ await api("/api/admin/share-links/"+id,{method:"DELETE"}); renderAdmin(); }
+  catch(e){ toast(e.message); }
+}
+function shareFile(){
+  const files = detailData.files||[];
+  const opts = files.map(f=>`<option value="${f.id}">${esc(normVer(f.version)||"未知")} · ${PLAT[f.platform]||esc(f.platform)} · ${esc(f.name)}</option>`).join("");
+  showGeneric("生成免登录分享链接", `<div class="form-grid">
+    <div class="field full"><label>文件</label><select id="shFile">${opts}</select></div>
+    <div class="field"><label>有效期（小时）</label><input type="number" id="shHours" value="72" min="1"></div>
+    <div class="field"><label>下载次数上限（0=不限）</label><input type="number" id="shMax" value="0" min="0"></div>
+    </div><div id="shResult"></div>
+    <div class="form-row" style="justify-content:flex-end">
+    <button class="btn" onclick="closeGeneric()">关闭</button>
+    <button class="btn primary" onclick="doShare()">生成链接</button></div>`);
+}
+async function doShare(){
+  try{
+    const r = await api("/api/admin/share-links",{method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({file_id:+$("shFile").value,
+        expires_hours:+$("shHours").value||72,
+        max_downloads:+$("shMax").value||0})});
+    const full = location.origin + r.url;
+    $("shResult").innerHTML = `<p class="small">链接只显示这一次，到期 ${fmtTime(r.expires_at)}：</p>
+      <div class="form-row"><input type="text" readonly value="${esc(full)}" style="flex:1" onclick="this.select()">
+      <button class="btn sm primary" onclick="copyPlain(this.dataset.u)" data-u="${esc(full)}">复制链接</button></div>`;
+  }catch(e){ toast(e.message); }
+}
+/* 1.6.3：一键下载进度直接显示在按钮上 */
+let updateDlTimer = null;
+function updateDlButton(platform){
+  const btns = document.querySelectorAll(".updateDlBtn");
+  for(const b of btns) if(!platform || b.dataset.platform===platform) return b;
+  return $("updateDlBtn");
+}
+function renderUpdateDlBtn(st){
+  const btn = updateDlButton(st.platform); if(!btn) return false;
+  if(st.running && detailData && st.app_key===detailData.app_key){
+    btn.disabled = true;
+    btn.textContent = st.total
+      ? `下载中 ${Math.round((st.progress||0)/st.total*100)}% · `
+        + `${fmtSize(st.progress||0)}/${fmtSize(st.total)}`
+      : `下载中 · 已下 ${fmtSize(st.progress||0)}`;
+    return true;
+  }
+  return false;
+}
+async function pollUpdateDownload(){
+  try{
+    const st = await api("/api/admin/update-download/status");
+    if(renderUpdateDlBtn(st)){
+      updateDlTimer = setTimeout(pollUpdateDownload, 800); return;
+    }
+    const btn = updateDlButton(st.platform);
+    if(!btn || !detailData || st.app_key!==detailData.app_key) return;
+    if(st.status==="done"){
+      btn.disabled = true; btn.textContent = "下载完成，正在入库…";
+      toast(st.result||"下载完成");
+      setTimeout(()=>{ openDetail(detailData.app_key); load(); }, 2500);
+    }else if(st.status==="error"){
+      btn.disabled = false; btn.textContent = "下载失败，点此重试";
+      toast("下载失败："+(st.error||"未知错误"));
+    }
+  }catch(e){ /* 抽屉关闭后静默 */ }
+}
+function resumeUpdateDownload(){
+  if(!document.querySelector(".updateDlBtn")) return;
+  api("/api/admin/update-download/status").then(st=>{
+    if(renderUpdateDlBtn(st)){
+      clearTimeout(updateDlTimer);
+      updateDlTimer = setTimeout(pollUpdateDownload, 800);
+    }
+  }).catch(()=>{});
+}
+async function updateDownload(btn){
+  if(btn && btn.disabled) return;
+  const wantPlatform = btn ? (btn.dataset.platform||"") : "";
+  const btnLabel = btn ? btn.textContent : "一键下载官网新版";
+  /* 1.6.5 bug15：先预览将下载的文件，确认弹窗显示文件名/大小/来源版本 */
+  if(btn){ btn.disabled = true; btn.textContent = "正在查询官网资产…"; }
+  let pv;
+  try{
+    pv = await api("/api/admin/apps/update-download/preview",{method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({app_key:detailData.app_key,
+                           platform:wantPlatform})});
+  }catch(e){
+    toast(e.message);
+    if(btn){ btn.disabled=false; btn.textContent=btnLabel; }
+    return;
+  }
+  const msg = pv.filename ? `将下载：${pv.filename}\n`
+    + `大小：${pv.size?fmtSize(pv.size):"未知"}`
+    + `　来源版本：${pv.version||"未知"}`
+    + `（${pv.provider}:${pv.external_id}）\n`
+    + `库内最新：${pv.current_version||"未知"}`
+    + `　平台/架构：${pv.platform||""}${pv.arch?" / "+pv.arch:""}\n`
+    + "下载回共享目录并扫描入库？"
+    : `库内最新：${pv.current_version||"未知"}`
+    + `　平台：${pv.platform||""}\n`
+    + "绑定源没有该平台的安装包资产，其它平台包不会下载。";
+  if(!await siteConfirm(msg,{title:"一键下载官网新版",okText:"开始下载",
+      warning: pv.platform_mismatch ? (pv.warning||"平台不匹配，已禁止下载") : "",
+      okDisabled: !!pv.platform_mismatch})){
+    if(btn){ btn.disabled=false; btn.textContent=btnLabel; }
+    return;
+  }
+  if(btn){ btn.disabled = true; btn.textContent = "正在开始下载…"; }
+  try{
+    const r = await api("/api/admin/apps/update-download",{method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({app_key:detailData.app_key,
+                           platform:wantPlatform})});
+    if(r.status==="already_running"){
+      toast(r.message||"已有更新下载在进行");
+      if(btn){ btn.disabled=false; btn.textContent=btnLabel; }
+      return;
+    }
+    clearTimeout(updateDlTimer);
+    updateDlTimer = setTimeout(pollUpdateDownload, 500);
+  }catch(e){
+    toast(e.message);
+    if(btn){ btn.disabled=false; btn.textContent=btnLabel; }
+  }
+}
+async function clearUpdateStatus(){
+  try{ await api("/api/admin/update-download/clear",{method:"POST"});
+    renderAdmin(); }
+  catch(e){ toast(e.message); }
+}
+
+/* ---------- 启动：先判定登录态，未登录不请求主界面数据 ---------- */
+renderTabs(); renderCatTabs();
+(async ()=>{ if(await refreshMe()) load(); })();
+</script>
+</body>
+</html>

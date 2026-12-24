@@ -1,0 +1,27 @@
+services:
+  installer-library:
+    image: installer-library:1.6.8
+    build: .            # 离线包已含镜像时不会触发构建；有网时也可自行 build
+    container_name: installer-library
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:8080"
+    env_file:
+      - .env
+    volumes:
+      # 本地目录来源（SOURCE_TYPE=local 时使用，只读）
+      # SMB 模式下这个挂载不使用，保持默认即可
+      - ${LOCAL_INSTALLERS_PATH:-./installers}:/installers:ro
+      # 数据库与图标缓存
+      - ./data:/data
+    networks:
+      - default
+
+# 固定子网（示例网段，可按你的网络修改）：不固定时 Docker 自动分配
+# 可能落进已有局域网网段、遮蔽真实路由；离线包
+# 覆盖 compose 时也保持同一网段，不冲掉本地网络配置。
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 192.168.213.0/24
